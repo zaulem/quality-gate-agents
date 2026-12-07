@@ -35,18 +35,18 @@
 
 | Herramienta | Uso | Estado |
 |---|---|---|
-| Python 3.12 | Todo el proyecto | Instalado |
-| Streamlit | Sitio web | Por instalar |
-| `mcp` 2.x (`MCPServer`, `Client`) | Servidor y cliente de especificaciones | Instalado (2.3.0) |
-| Claude Code (consola, `claude -p`) | Motor de los tres agentes | Instalado; modo no interactivo por verificar |
+| Python 3.12 | Todo el proyecto | Instalado (3.12.10) |
+| Streamlit | Sitio web | Instalado (1.68.0) |
+| `mcp` 2.x (`MCPServer`, `Client`) | Servidor y cliente de especificaciones | Instalado (2.3.0); probado en memoria y por stdio |
+| Claude Code (consola, `claude -p`) | Motor de los tres agentes | Instalado (2.1.319); modo no interactivo verificado (`docs/04`) |
 | `unittest` | Pruebas | Biblioteca estándar |
-| `coverage.py` | Cobertura | Por instalar |
+| `coverage.py` | Cobertura | Instalado (7.18.0) |
 | Pruebas de mutación | Medir la eficacia de las pruebas | **Decisión pendiente** (ver abajo) |
 | `sqlite3` | Base de datos | Biblioteca estándar |
 | Git + GitHub + GitHub Actions | Versionado, issues, PRs y CI | Disponible |
 | draw.io | Diagramas de arquitectura | Disponible |
 
-**Dependencias aprobadas:** `streamlit`, `coverage`, `mcp`. Cualquier otra requiere aprobación de Samuel.
+**Dependencias aprobadas:** `streamlit`, `coverage`, `mcp`, con las versiones fijadas en `requirements.txt`. Cualquier otra requiere aprobación de Samuel.
 
 ### Restricciones del entorno
 
