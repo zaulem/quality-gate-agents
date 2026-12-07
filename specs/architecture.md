@@ -1,0 +1,157 @@
+# Arquitectura
+
+Qué piezas forman la herramienta, cómo se comunican, con qué herramientas se construye y qué decisiones se tomaron, con su motivo.
+
+**Principio clave:** la IA produce e interpreta; las reglas deciden. El veredicto depende de mediciones (pruebas, cobertura, mutación). La evaluación del revisor es un dato más, nunca la única base de la decisión.
+
+## 1. Diagrama
+
+![Arquitectura v1](img/arquitectura-v1.jpg)
+
+| Versión | Fecha | Cambio |
+|---|---|---|
+| v1 | 2026-11-30 | Diseño inicial, con el orquestador como centro |
+
+Las decisiones de la sección 5 no agregan ni quitan componentes del diagrama, así que la v1 sigue vigente. Si un cambio de herramienta altera los componentes, se publica la v2 y se anota aquí.
+
+## 2. Componentes
+
+| Componente | Tipo | Responsabilidad | Carpeta |
+|---|---|---|---|
+| Sitio web | Propio, sin IA | Elegir la especificación, ejecutar, ver resultados y aprobar o rechazar | `app/` |
+| Orquestador | Propio, sin IA | Coordinar el flujo; es el único que habla con todos los componentes | `nucleo/` |
+| Servidor MCP | Propio, solo lectura | Entregar las especificaciones aprobadas del catálogo | `mcp_server/`, `catalogo/` |
+| Agente Planificador | IA | Convertir la especificación en un plan con criterios de aceptación | `agentes/` |
+| Agente Implementador | IA | Escribir las pruebas y el código | `agentes/` |
+| Agente Revisor | IA | Evaluar el resultado contra la especificación y las mediciones; devuelve JSON con formato fijo | `agentes/` |
+| Cliente de IA | Propio | Único punto que llama a Claude Code (decisión D4) | `agentes/` |
+| Skills | Archivo Markdown | Criterios que aplica el revisor | `skills/` |
+| Entorno de pruebas aislado | Propio, sin IA | Ejecutar pruebas, medir cobertura y aplicar pruebas de mutación | `nucleo/` + sandbox fuera del repo |
+| Control de calidad determinista | Propio, sin IA | Aplicar reglas fijas: aceptar, rechazar o revisión humana | `nucleo/` |
+| Base de datos | SQLite | Guardar ejecuciones, resultados y métricas | `nucleo/` |
+| GitHub | Externo | Repositorio, issues, PRs y CI (no forma parte del flujo de la app) | `.github/` |
+
+## 3. Flujo
+
+1. El desarrollador elige una especificación en el sitio web.
+2. El sitio pide al orquestador que ejecute.
+3. El orquestador obtiene la especificación del servidor MCP.
+4. El orquestador pide el plan al planificador.
+5. El orquestador pide el código y las pruebas al implementador.
+6. El orquestador ejecuta el código en el entorno aislado y obtiene las mediciones.
+7. El orquestador envía código y mediciones al revisor y recibe su evaluación.
+8. El orquestador entrega todo al control de calidad y recibe el veredicto.
+9. El orquestador guarda la ejecución en la base de datos.
+10. El sitio muestra el resultado; si el veredicto es "revisión humana", el desarrollador aprueba o rechaza.
+
+En el modo "sin controles" de la comparación se omiten los pasos 6 a 8 (ver `business-rules.md` RN-08).
+
+## 4. Herramientas
+
+| Herramienta | Uso | Versión |
+|---|---|---|
+| Python | Todo el proyecto | 3.12.10 |
+| Streamlit | Sitio web | 1.68.0 |
+| `mcp` (`MCPServer`, `Client`) | Servidor y cliente de especificaciones | 2.3.0 |
+| Claude Code (`claude -p`) | Motor de los tres agentes | 2.1.319 |
+| `unittest` | Pruebas | Biblioteca estándar |
+| `coverage.py` | Cobertura | 7.18.0 |
+| Mutador propio (`ast`) | Pruebas de mutación (decisión D5) | Biblioteca estándar |
+| `sqlite3` | Base de datos | Biblioteca estándar |
+| Git, GitHub y GitHub Actions | Versionado, issues, PRs y CI | — |
+| draw.io | Diagramas | — |
+
+**Dependencias aprobadas:** `streamlit`, `coverage` y `mcp`, con las versiones fijadas en `requirements.txt`. Cualquier otra requiere aprobación de Samuel.
+
+**Restricciones del entorno:**
+- Desarrollo en Windows con PowerShell; rutas y comandos deben funcionar ahí.
+- Plan Claude Pro, con límites de uso. Cada ejecución hace varias llamadas, así que se guardan los resultados y se evitan corridas innecesarias.
+
+## 5. Decisiones
+
+Cada decisión se registra con fecha, motivo y efecto. La evidencia de las pruebas está en `docs/04-verificacion-inicial.md`.
+
+### D1. Motor de los agentes: Claude Code en modo no interactivo
+- **Fecha:** 2026-12-06
+- **Decisión:** los tres agentes se ejecutan con `claude -p`, usando la suscripción (no una clave de API).
+- **Motivo:** la verificación inicial confirmó que funciona desde Python, con salida JSON y respuestas de 2 a 9 segundos. `--bare` no sirve porque exige una clave de API.
+- **Efecto:** no se necesitan claves ni dependencias nuevas. Si dejara de funcionar, las alternativas son la API de un proveedor u Ollama local, y el cambio se registraría aquí.
+
+### D2. Aislamiento de los agentes del producto
+- **Fecha:** 2026-12-06
+- **Decisión:** dos capas de protección.
+  1. Toda llamada usa `claude -p --output-format json --no-session-persistence --safe-mode --tools ""`. `--safe-mode` ignora `CLAUDE.md`, skills, plugins y hooks; `--tools ""` quita todas las herramientas, así que el agente solo recibe texto y devuelve texto.
+  2. El código generado se ejecuta en una carpeta sandbox **fuera del repositorio**, con tiempo límite y comandos fijos.
+- **Motivo:** la prueba de aislamiento mostró que sin `--safe-mode` el agente hereda el `CLAUDE.md` de su carpeta.
+- **Efecto:** el prompt va por stdin, la carpeta de trabajo es el sandbox y el orquestador, no el agente, escribe los archivos generados.
+
+### D3. Modelo: Sonnet para los tres agentes
+- **Fecha:** 2026-12-07
+- **Decisión:** los tres agentes usan Sonnet (`--model sonnet`). El nombre del modelo es una constante en el cliente de IA.
+- **Motivo:** sin `--model`, Claude Code usa Opus, que consume más del plan. Las tareas son funciones pequeñas, y en la prueba Sonnet generó un módulo con 14 pruebas que pasaron con 100% de cobertura, en 8.9 s.
+- **Efecto:** cambiar de modelo de Claude (por ejemplo, a Haiku u Opus) es editar una sola línea.
+
+### D4. Cliente único de IA
+- **Fecha:** 2026-12-07
+- **Decisión:** solo `agentes/cliente_llm.py` llama a Claude Code. Los tres agentes usan su función `consultar(...)`, cuyo contrato exacto se define en `api.md`.
+- **Motivo:**
+  - Las opciones de seguridad de D2 se escriben en un solo lugar y no se repiten en cada agente.
+  - El CI de GitHub no tiene Claude; con un solo punto de llamada, las pruebas pueden simular la respuesta.
+- **Efecto:** fuera de alcance: otros proveedores de IA, elegir la IA desde la web y claves de API.
+
+### D5. Pruebas de mutación con un mutador propio
+- **Fecha:** 2026-12-07
+- **Decisión:** se escribe un mutador simple, `nucleo/mutador.py`, con el módulo `ast` de la biblioteca estándar, en lugar de usar `mutmut`.
+- **Motivo:** `mutmut` no funciona de forma nativa en Windows (necesita WSL). Un mutador propio no agrega dependencias y se estima en unas 100 líneas.
+- **Funcionamiento:**
+  1. Recorre el código generado y crea un mutante por cada operador que encuentra, cambiando uno a la vez:
+
+     | Original | Mutación |
+     |---|---|
+     | `<` / `<=` | `<=` / `<` |
+     | `>` / `>=` | `>=` / `>` |
+     | `==` / `!=` | `!=` / `==` |
+     | `+` / `-` | `-` / `+` |
+     | `True` / `False` | `False` / `True` |
+     | `and` / `or` | `or` / `and` |
+
+  2. Ejecuta las pruebas del implementador contra cada mutante, en el sandbox y con tiempo límite.
+  3. Un mutante es **detectado** si alguna prueba falla o si se agota el tiempo.
+  4. Puntaje de mutación = mutantes detectados / mutantes generados × 100.
+- **Limitación conocida:** algunos mutantes son equivalentes (cambian el código pero no el resultado) y ninguna prueba puede detectarlos, lo que baja un poco el puntaje. Por eso los umbrales de `business-rules.md` RN-04 son calibrables.
+- **Efecto:** las pruebas de mutación funcionan en Windows y en el CI sin instalar nada más.
+
+### Decisiones registradas en otras specs
+
+| Decisión | Dónde |
+|---|---|
+| Umbrales de cobertura y mutación | `business-rules.md` RN-04 |
+| Orden del veredicto y casos de revisión humana | `business-rules.md` RN-05 |
+| Pruebas ocultas fuera del control de calidad | `business-rules.md` RN-03 |
+| Reintentos (revisor y flujo lineal) | `business-rules.md` RN-02 y RN-06 |
+| Comparación con y sin controles | `business-rules.md` RN-08 |
+| Formatos de especificación y respuesta del revisor | `api.md` |
+
+## 6. Estructura del repositorio
+
+```
+/
+├── CLAUDE.md                 # instrucciones para el agente de desarrollo
+├── README.md
+├── AI-LOG.md                 # AI Development Log
+├── docs/                     # contexto, flujo de trabajo, verificación y plan
+├── specs/                    # outcome, architecture, business-rules,
+│                             # acceptance-criteria, data-model, api
+├── catalogo/                 # especificaciones de ejemplo que sirve el MCP
+├── pruebas_ocultas/          # pruebas independientes por especificación
+├── skills/                   # criterios del agente revisor
+├── mcp_server/               # servidor MCP de solo lectura
+├── agentes/                  # planificador, implementador, revisor, cliente de IA
+├── nucleo/                   # orquestador, ejecutor de pruebas, mutador,
+│                             # control de calidad, base de datos, métricas
+├── app/                      # interfaz Streamlit
+├── tests/                    # pruebas de la propia herramienta
+└── .github/                  # CI y plantillas de issues y PR
+```
+
+**Fuera del repositorio:** la carpeta `sandbox/`, donde se ejecuta el código generado (decisión D2).

@@ -11,10 +11,10 @@ Proyecto final universitario e individual: una herramienta web en Python donde t
 | Archivo | Contenido |
 |---|---|
 | `docs/01-contexto-proyecto.md` | Qué es, para qué sirve, alcance, entregables, fechas y evaluación |
-| `docs/02-arquitectura-y-herramientas.md` | Componentes, flujo, herramientas y estructura del repositorio |
 | `docs/03-flujo-de-trabajo.md` | Issues, ramas, commits, PRs, documentación y AI-LOG |
 | `docs/04-verificacion-inicial.md` | Lo que se comprueba antes de escribir código |
 | `docs/05-plan-de-trabajo.md` | Orden de construcción, prioridades y qué se recorta si falta tiempo |
+| `specs/architecture.md` | Componentes, flujo, herramientas, decisiones y estructura del repositorio |
 | `specs/business-rules.md` | Umbrales, veredictos, reintentos y definición de la comparación |
 | `specs/api.md` | Formatos de la especificación del catálogo, de la respuesta del revisor y de cada componente |
 | `specs/` | Especificaciones del proyecto: son la fuente de verdad |
@@ -49,7 +49,7 @@ Cuando escribas el código de los agentes del producto, no les des tus instrucci
 
 ## 6. Convenciones de código
 
-- Python 3.12. Solo biblioteca estándar, salvo las dependencias aprobadas en `docs/02-arquitectura-y-herramientas.md`.
+- Python 3.12. Solo biblioteca estándar, salvo las dependencias aprobadas en `specs/architecture.md`.
 - **Un archivo por responsabilidad.** Cada módulo debe tener un propósito claro y fácil de identificar por su nombre.
 - Siempre `encoding="utf-8"` al leer o escribir archivos (el proyecto se desarrolla en Windows).
 - Pruebas con `unittest`. Cada criterio de aceptación de las specs debe tener al menos una prueba asociada.
