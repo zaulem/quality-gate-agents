@@ -38,3 +38,35 @@ Formato de cada entrada:
 - **Resultado del agente:** `CLAUDE.md`, cinco documentos en `docs/` y la plantilla de `AI-LOG.md`.
 - **Revisión humana:** Samuel revisó la documentación y detectó cinco vacíos que impedían construir: no había umbrales del control de calidad, ni formato para el JSON del revisor, ni formato para las especificaciones, ni definición de "sin controles" en la comparación, ni regla sobre reintentos. Se definieron en `specs/business-rules.md` y `specs/api.md`. En la comparación se ajustó la propuesta inicial ("solo implementador") para incluir al planificador en ambos modos, de modo que la única diferencia sean los controles.
 - **Evidencia:** `specs/business-rules.md`, `specs/api.md`.
+
+### 2026-12-06 — Verificación inicial del entorno y de `claude -p` (fase 0, previa al repositorio)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** analizar la documentación, detectar vacíos y comprobar que las herramientas funcionan antes de programar.
+- **Prompt (resumen):** "Analiza la carpeta sin construir nada; investiga qué nos hace falta y verifícalo; investiga `claude -p` y qué se necesita."
+- **Resultado del agente:** revisó versiones y dependencias, leyó `claude --help`, y ejecutó scripts de prueba en una carpeta temporal fuera del proyecto: llamadas a `claude -p` desde Python, un `CLAUDE.md` "trampa" para probar el aislamiento, salida estructurada con `--json-schema`, `unittest` + `coverage` con tiempo límite, y MCP en memoria y por stdio. Señaló vacíos pendientes: la regla RN-05.8 depende solo del revisor (no es determinista), falta el formato de salida del implementador y la comparación puede no mostrar diferencias si las especificaciones son fáciles.
+- **Revisión humana:** Samuel pidió analizar antes de construir y decidió que el repositorio viviera en una carpeta aparte. Se confirmaron las herramientas previstas, sin cambios. Hallazgo: el diseño original confiaba solo en el sandbox fuera del repo, pero la prueba mostró que sin `--safe-mode` el agente sí hereda el `CLAUDE.md` de su carpeta; se adoptó `--safe-mode --tools ""` como primera capa de protección.
+- **Evidencia:** `docs/04-verificacion-inicial.md` (resultados y tiempos).
+
+### 2026-12-06 — Repositorio y estructura de carpetas (Issue #1)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** clonar el repositorio, crear la estructura de carpetas y mover la documentación.
+- **Prompt (resumen):** "Crea las carpetas necesarias y mueve lo que se tenga que mover al repositorio, que primero tienes que clonar."
+- **Resultado del agente:** propuso qué archivos son entregables y cuáles material personal, clonó el repo, creó las carpetas del proyecto y una carpeta `sandbox/` fuera del repo, movió `CLAUDE.md`, `AI-LOG.md`, `docs/` y `specs/`, y renombró el diagrama como `specs/img/arquitectura-v1.jpg`.
+- **Revisión humana:** Samuel cuestionó si `CLAUDE.md` y `docs/` eran contexto del proyecto o instrucciones para el agente; tras revisar el PDF del profesor (que pide "Skills / Markdowns") se decidió subirlos. El PDF del profesor se dejó fuera del repo público. Samuel subió el cambio él mismo; luego corrigió el título del issue, al que le faltaba el prefijo `[docs]`, y señaló que el cuerpo del commit era innecesariamente largo: se acordó que el cuerpo solo se use para explicar decisiones.
+- **Evidencia:** commit `9cc0f6f`, PR #2.
+
+### 2026-12-06 — Configuración del repositorio (Issue #3)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** agregar `.gitignore`, `requirements.txt`, plantillas de issue y PR, CI y etiquetas.
+- **Prompt (resumen):** "Sigamos con lo que se debe hacer" (fase 1 del plan), con aprobación de Samuel para subirlo.
+- **Resultado del agente:** creó los archivos, una prueba `tests/test_estructura.py` (sin pruebas, `unittest` en Python 3.12 termina con error y el CI saldría en rojo), las etiquetas en GitHub, el issue, el commit, el push y el PR.
+- **Revisión humana:** Samuel pidió explicar por qué aparecían "opciones" si todo parecía decidido: se aclaró que la prueba de estructura no estaba en el plan y, por la regla de no agregar alcance, requería su aprobación. Samuel revisó el PR (revisión tipo Comment) e hizo el merge.
+- **Evidencia:** commit `8a97ef3`, PR #4, CI en verde (1 de 1 pruebas).
+
+### 2026-12-06 — Registro de la verificación y puesta al día del AI-LOG (Issue #5)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** registrar en la documentación lo hecho en las fases 0 y 1.
+- **Prompt (resumen):** "Registremos las cosas que nos faltan."
+- **Resultado del agente:** marcó el checklist de `docs/04` con la evidencia, actualizó el estado de herramientas en `docs/02`, anotó en `CLAUDE.md` §7 las opciones confirmadas de `claude -p` y agregó las entradas de este log.
+- **Revisión humana:** Samuel preguntó si se estaba guardando lo que se hacía y por qué no se usaba el AI-LOG. El agente había pospuesto el registro a un issue aparte, contra la regla 10 de `CLAUDE.md`. Se corrigió: desde ahora cada PR incluye su entrada en este log.
+- **Evidencia:** PR del issue #5.
