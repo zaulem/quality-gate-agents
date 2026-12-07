@@ -25,7 +25,7 @@ Formato de cada entrada:
 - **Revisión humana:** Samuel validó la idea con otra IA, que detectó que la "confianza" autodeclarada por un LLM no es una métrica confiable; se corrigió el diseño para que la revisión humana dependa de señales objetivas. Samuel ajustó la redacción final antes de enviarla.
 - **Evidencia:** tema enviado al profesor por MS Teams.
 
-### 2026-11-30 — Outcome y diagrama de arquitectura (fase 2)
+### 2026-11-30 — Outcome y diagrama de arquitectura (Issue #7)
 - **Agente/herramienta:** Claude (chat) + conector de draw.io
 - **Objetivo:** redactar el problema y el resultado esperado, y diseñar el diagrama de alto nivel.
 - **Resultado del agente:** `outcome.md` y diagrama en draw.io.
@@ -70,3 +70,11 @@ Formato de cada entrada:
 - **Resultado del agente:** marcó el checklist de `docs/04` con la evidencia, actualizó el estado de herramientas en `docs/02`, anotó en `CLAUDE.md` §7 las opciones confirmadas de `claude -p` y agregó las entradas de este log.
 - **Revisión humana:** Samuel preguntó si se estaba guardando lo que se hacía y por qué no se usaba el AI-LOG. El agente había pospuesto el registro a un issue aparte, contra la regla 10 de `CLAUDE.md`. Se corrigió: desde ahora cada PR incluye su entrada en este log.
 - **Evidencia:** PR del issue #5.
+
+### 2026-12-07 — Spec de arquitectura (Issue #7)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** escribir `specs/architecture.md` a partir de `docs/02` y registrar las decisiones pendientes.
+- **Prompt (resumen):** "Acepto lo de la arquitectura; analiza primero antes de hacer algo."
+- **Resultado del agente:** redactó la spec con componentes, flujo, herramientas, estructura y cinco decisiones (D1 a D5: motor, aislamiento, modelo Sonnet, cliente único de IA y mutador propio con `ast`). Borró `docs/02`, cuyo contenido pasó a la spec, y actualizó las referencias en `CLAUDE.md` y la prueba de estructura.
+- **Revisión humana:** Samuel aprobó Sonnet por ser más ligero para tareas simples y preguntó si alguien que clone el repo podría usar su propia IA. El agente propuso dejar el sistema preparado para cambiar de proveedor; Samuel lo descartó por agregar alcance sin aportar al proyecto. Se dejó solo la posibilidad de cambiar el modelo de Claude, y el cliente único se justificó por seguridad y pruebas en el CI. Samuel autorizó borrar `docs/02`.
+- **Evidencia:** PR de este issue.
