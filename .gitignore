@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Cobertura
+.coverage
+cov.json
+htmlcov/
+
+# Base de datos local (las corridas para la demo se aprueban aparte)
+*.db
+
+# Secretos y configuración local
+.env
+.claude/settings.local.json
