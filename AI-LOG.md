@@ -126,3 +126,11 @@ Formato de cada entrada:
 - **Resultado del agente:** propuso el orden de la fase 4 (primero lo que no usa IA, al final el orquestador) y el diseño del control de calidad: una función pura que evalúa las 11 reglas de RN-05 con tres estados (cumple, no cumple, no aplica) y decide por orden. RN-05.8 se comprueba leyendo los nombres de las pruebas con `ast`, sin ejecutarlas. Ajustó `api.md` §5 para que `error` distinga `carga` de `tiempo`. Escribió 16 pruebas (AC01–AC12, con los límites exactos) y comprobó que detectan errores introducidos a propósito en los umbrales y en el prefijo `test_<id>_`.
 - **Revisión humana:** Samuel aprobó el orden y decidió adelantar el mutador a la fase 4, después del ejecutor, para ver veredictos completos desde la primera corrida real. Propuso que la web muestre qué agente está trabajando; se acordó que el orquestador avise cada etapa con una función opcional y se definirá en la pieza 6.
 - **Evidencia:** PR de este issue; `python -m unittest discover -s tests` → 17 pruebas, OK.
+
+### 2026-12-08 — Ejecutor de pruebas en el sandbox (Issue #21)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** programar la pieza 2 de la fase 4: ejecutar el código generado y sus pruebas en el sandbox.
+- **Prompt (resumen):** "Apruebo el diseño, adelante."
+- **Resultado del agente:** `nucleo/ejecutor.py` crea una subcarpeta nueva en el sandbox (fuera del repo; se niega si la ruta queda dentro), escribe el módulo y las pruebas, ejecuta un comando fijo bajo `coverage` con tiempo límite de 30 s y borra la subcarpeta al terminar. `nucleo/corredor_pruebas.py` ejecuta `unittest` y escribe el resultado en un JSON: cuenta pruebas fallidas y no casos de `subTest`, y distingue `carga` de fallo de prueba. 10 pruebas nuevas (AC19–AC21). Prueba de integración con las pruebas ocultas reales y las soluciones de ejemplo: los conteos coinciden con lo esperado y el problema de "14 fallidas de 11" quedó resuelto (ahora 5 de 11).
+- **Revisión humana:** Samuel aprobó el diseño, el límite de 30 s y el borrado de la subcarpeta. El agente explicó que el sandbox es una carpeta con tiempo límite, no un contenedor; el aislamiento real (Docker) queda como trabajo futuro.
+- **Evidencia:** PR de este issue; `python -m unittest discover -s tests` → 27 pruebas, OK.
