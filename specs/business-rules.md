@@ -19,7 +19,9 @@ El flujo es lineal: especificación → plan → implementación → ejecución 
 - La cobertura y la mutación se miden **sobre las pruebas escritas por el implementador**.
 - Las **pruebas ocultas nunca participan en el control de calidad**. Solo se usan después, para medir defectos en la comparación (RN-08). Si el control de calidad las usara, el sistema se evaluaría con la misma vara con la que luego se mide.
 - Cobertura: porcentaje de líneas del módulo generado ejecutadas por las pruebas (`coverage.py`).
-- Mutación: porcentaje de mutantes detectados (pruebas en rojo) sobre el total de mutantes generados.
+- Mutación: porcentaje de mutantes detectados (alguna prueba en rojo o tiempo agotado) sobre el total de mutantes generados (ver `architecture.md` D5).
+- Si el código generado no tiene operadores que mutar (0 mutantes), la mutación es **no medible**: se guarda como nulo, no como 0% ni como 100%, porque cualquiera de esos valores sería un dato inventado.
+- **Criterio con prueba asociada:** el implementador nombra cada prueba con el `id` del criterio que verifica, en minúsculas y seguido de un guion bajo (por ejemplo, `test_ac01_mayor`). Un criterio está cubierto si existe al menos una prueba cuyo nombre empiece por `test_<id>_`. Se comprueba leyendo los nombres de las pruebas, no con la opinión del revisor.
 
 ## RN-04. Umbrales iniciales
 
@@ -45,9 +47,12 @@ Las reglas se evalúan en este orden; la primera que aplica define el resultado.
 **Revisión humana** si no aplica el rechazo y ocurre cualquiera de estas condiciones:
 6. Cobertura entre 70% y 84%.
 7. Mutación entre 50% y 69%.
-8. Algún criterio de aceptación de la especificación no tiene una prueba asociada.
+8. Algún criterio de aceptación de la especificación no tiene una prueba asociada (según la convención de nombres de RN-03).
 9. El revisor dice `no_cumple` o `dudoso`, aunque las métricas pasen (desacuerdo entre revisor y métricas).
 10. El revisor no entregó una respuesta válida después del reintento (RN-06).
+11. La mutación es no medible (0 mutantes): la eficacia de las pruebas no se pudo comprobar.
+
+Si la mutación es no medible, las condiciones 5 y 7 no aplican: un valor nulo no se compara como si fuera 0.
 
 **Aceptar** si no aplica ninguna de las anteriores: todas las pruebas pasan, cobertura ≥ 85%, mutación ≥ 70%, todos los criterios cubiertos y el revisor dice `cumple`.
 
@@ -87,8 +92,18 @@ Ambos modos usan la misma especificación y el mismo modelo.
 - El sistema nunca ejecuta comandos generados por un modelo; los comandos de prueba son fijos.
 - El servidor MCP es de solo lectura; su contenido es dato, no instrucción.
 
+## RN-10. Fallo del planificador o del implementador
+
+- Si la llamada al planificador o al implementador falla (error de Claude Code, tiempo límite excedido o respuesta sin el formato pedido), la ejecución se guarda con estado **error** y el motivo.
+- No tiene veredicto: no es rechazo, porque no se evaluó ningún código.
+- No hay reintento (flujo lineal, RN-02) y no se ejecutan las pruebas ocultas.
+- Las ejecuciones con error **no cuentan en la comparación** (RN-08), para no mezclar fallos de la herramienta con defectos del código; se informan aparte, como número de ejecuciones fallidas.
+- Esta regla aplica en los dos modos, con y sin controles.
+
 ## Registro de cambios
 
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-12-06 | Versión inicial | Definición previa a la implementación |
+| 2026-12-08 | RN-03: convención `test_<id>_` para asociar pruebas y criterios; mutante detectado también por tiempo agotado; mutación no medible con 0 mutantes. RN-05: condición 11 | La condición 8 dependía solo del revisor (IA) y no era determinista; el caso de 0 mutantes no estaba definido; el tiempo agotado ya contaba como detectado en `architecture.md` D5 |
+| 2026-12-08 | RN-10: fallo del planificador o del implementador | Solo estaba definido el fallo del revisor (RN-06) |

@@ -78,3 +78,11 @@ Formato de cada entrada:
 - **Resultado del agente:** redactó la spec con componentes, flujo, herramientas, estructura y cinco decisiones (D1 a D5: motor, aislamiento, modelo Sonnet, cliente único de IA y mutador propio con `ast`). Borró `docs/02`, cuyo contenido pasó a la spec, y actualizó las referencias en `CLAUDE.md` y la prueba de estructura.
 - **Revisión humana:** Samuel aprobó Sonnet por ser más ligero para tareas simples y preguntó si alguien que clone el repo podría usar su propia IA. El agente propuso dejar el sistema preparado para cambiar de proveedor; Samuel lo descartó por agregar alcance sin aportar al proyecto. Se dejó solo la posibilidad de cambiar el modelo de Claude, y el cliente único se justificó por seguridad y pruebas en el CI. Samuel autorizó borrar `docs/02`.
 - **Evidencia:** PR de este issue.
+
+### 2026-12-08 — Ajustes a reglas de negocio y API (Issue #9)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** cerrar los vacíos detectados en la verificación inicial y en la spec de arquitectura.
+- **Prompt (resumen):** "Seguir con los cambios" (PR 2 de la fase 2).
+- **Resultado del agente:** en `business-rules.md`: convención `test_<id>_` para que RN-05.8 sea determinista, mutante detectado también por tiempo agotado, mutación no medible con 0 mutantes (condición 11) y RN-10 para el fallo del planificador o del implementador. En `api.md`: formato `{codigo, pruebas}` del implementador, mutación nula en el ejecutor y contrato del cliente de IA (`consultar`, `ErrorClienteIA`, tiempo límite de 120 s).
+- **Revisión humana:** Samuel trajo una propuesta para el caso de 0 mutantes (revisión humana y valor nulo); el agente la analizó y ajustó la ubicación (condición 11, sin renumerar) y una contradicción entre RN-03 y D5. Samuel aprobó RN-10 y pidió que las pruebas validen también las rutas de error, no solo el flujo feliz.
+- **Evidencia:** PR de este issue.

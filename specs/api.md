@@ -49,13 +49,35 @@ Solo lectura. Si el `id` no existe, devuelve error.
 
 ## 3. Agentes del producto
 
-Cada agente es una llamada a Claude Code en modo no interactivo, ejecutada desde el sandbox fuera del repositorio.
+Cada agente es una llamada al cliente de IA (sección 8), ejecutada desde el sandbox fuera del repositorio.
 
 | Agente | Recibe | Devuelve |
 |---|---|---|
 | Planificador | Especificación | Plan en texto: pasos, criterios de aceptación y pruebas a crear |
-| Implementador | Especificación + plan | Código del módulo y archivo de pruebas (`unittest`) |
+| Implementador | Especificación + plan | JSON con el formato de abajo |
 | Revisor | Especificación + código + pruebas + mediciones | JSON con el formato de la sección 4 |
+
+### Formato de la respuesta del implementador
+
+```json
+{
+  "codigo": "def comparar_versiones(primera, segunda):
+    ...",
+  "pruebas": "import unittest
+from versiones import comparar_versiones
+
+class TestVersiones(unittest.TestCase):
+    def test_ac01_mayor(self):
+        ..."
+}
+```
+
+| Campo | Tipo | Contenido |
+|---|---|---|
+| `codigo` | texto | Contenido completo del módulo indicado en `modulo` |
+| `pruebas` | texto | Contenido completo del archivo de pruebas (`unittest`); cada prueba se nombra `test_<id del criterio>_...` (RN-03) |
+
+Se pide con `--json-schema`, así que llega validado. El orquestador, no el agente, escribe `codigo` en `<modulo>` y `pruebas` en `test_<modulo>` dentro del sandbox.
 
 ## 4. Formato de la respuesta del revisor
 
@@ -90,7 +112,7 @@ Cada agente es una llamada a Claude Code en modo no interactivo, ejecutada desde
 
 | Recibe | Devuelve |
 |---|---|
-| Código del módulo + archivo de pruebas | `pruebas_total`, `pruebas_fallidas`, `cobertura` (%), `mutantes_total`, `mutantes_detectados`, `mutacion` (%), `error` (si no cargó o excedió el tiempo), `salida` (texto de la ejecución) |
+| Código del módulo + archivo de pruebas | `pruebas_total`, `pruebas_fallidas`, `cobertura` (%), `mutantes_total`, `mutantes_detectados`, `mutacion` (% o nulo si `mutantes_total` es 0, RN-03), `error` (si no cargó o excedió el tiempo), `salida` (texto de la ejecución) |
 
 ## 6. Control de calidad
 
@@ -107,3 +129,23 @@ Cada agente es una llamada a Claude Code en modo no interactivo, ejecutada desde
 | Registrar decisión humana | `id` de ejecución + `aprobado` / `rechazado` | Ejecución actualizada |
 
 Después de cada ejecución, en ambos modos, el orquestador corre las pruebas ocultas y guarda cuántas fallaron.
+
+Si el planificador o el implementador fallan (`ErrorClienteIA`), la ejecución se guarda con estado `error` y su motivo, sin veredicto ni pruebas ocultas (RN-10).
+
+## 8. Cliente de IA
+
+Único módulo que llama a Claude Code (`architecture.md` D4): `agentes/cliente_llm.py`.
+
+```python
+consultar(instrucciones: str, mensaje: str, esquema: dict | None = None) -> dict | str
+```
+
+| Parámetro | Uso en la llamada |
+|---|---|
+| `instrucciones` | Rol del agente, va en `--system-prompt` |
+| `mensaje` | Contenido de la tarea, se envía por stdin |
+| `esquema` | Si se indica, va en `--json-schema` |
+
+- Siempre usa las opciones de `architecture.md` D2 y el modelo de la constante `MODELO` (D3).
+- **Devuelve:** el objeto validado (`structured_output`) si se pasó `esquema`; el texto de la respuesta (`result`) si no.
+- **Errores:** lanza `ErrorClienteIA` con el motivo si el proceso termina con error, si la respuesta trae `is_error`, si se excede el tiempo límite (constante `TIEMPO_LIMITE`, 120 s, calibrable) o si se pidió esquema y no llegó `structured_output`.
