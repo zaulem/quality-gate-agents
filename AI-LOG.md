@@ -94,3 +94,11 @@ Formato de cada entrada:
 - **Resultado del agente:** `data-model.md` (tablas `ejecuciones` y `decisiones_humanas`, con nulos explícitos), `acceptance-criteria.md` (AC01–AC34, cada uno con su archivo de prueba, incluidas las rutas de error), `ai-log.md` (política del log) y el recorte de `docs/01`, que repetía el outcome.
 - **Revisión humana:** Samuel pidió no alargar la planificación y juntar las tres piezas en un solo PR. Su pedido de validar las rutas de error, no solo el flujo feliz, quedó como criterios propios (AC08, AC09, AC18, AC20, AC21, AC24, AC27).
 - **Evidencia:** PR de este issue.
+
+### 2026-12-08 — Especificación tarifa-envio y pruebas ocultas (Issue #13)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** escribir la primera especificación del catálogo y sus pruebas ocultas.
+- **Prompt (resumen):** "Vamos con la 2" (el agente escribe el borrador de las pruebas ocultas y Samuel las revisa y aprueba).
+- **Resultado del agente:** `catalogo/tarifa-envio.json` con 8 criterios (tramos inclusivos, kilo adicional redondeado hacia arriba, ITBMS con redondeo mitad hacia arriba, `Decimal`, rechazo de NaN y de booleanos) y 17 pruebas ocultas, cada una ligada a su AC. Comprobó las pruebas contra una solución correcta (17 de 17 pasan) y contra una con errores típicos (6 fallan). Señaló que la trampa de NaN probablemente no atrape a la IA, porque `math.ceil(nan)` lanza `ValueError` por casualidad.
+- **Revisión humana:** Samuel aportó un análisis externo con el principio que guía el catálogo: cada trampa debe estar escrita en la especificación, nunca omitida. El agente lo verificó en Python y corrigió un ejemplo (`"1.².0"` no es trampa porque `int("²")` falla; sí lo es `"1.١.0"`) y agregó que cada trampa sea un criterio propio para que actúe RN-05.8. Se acordó no forzar trampas: si la comparación sale pareja, es un resultado válido. Samuel ejecutó las pruebas contra las dos soluciones y las aprobó; en el camino aprendió a diagnosticar un error de rutas relativas en PowerShell.
+- **Evidencia:** PR de este issue; salida de `unittest` (OK y `FAILED (failures=5, errors=1)`).
