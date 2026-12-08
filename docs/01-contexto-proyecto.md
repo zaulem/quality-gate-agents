@@ -19,24 +19,9 @@
 
 **Regla del profesor:** el tema es fijo; las herramientas pueden cambiar. Si una herramienta se reemplaza, se agrega o sobra, se documenta y se refleja en la versión 2 del diagrama de arquitectura.
 
-## Qué se busca crear
+## Qué se busca crear, problema y resultado esperado
 
-Una herramienta web en la que el desarrollador elige la especificación de una función o módulo pequeño en Python, y un equipo de agentes de IA la convierte en código con sus pruebas. Antes de entregar el resultado, la herramienta lo inspecciona con reglas fijas, sin IA, y decide si se acepta, si se rechaza o si necesita la revisión del desarrollador.
-
-Funciona como una **línea de producción con control de calidad**: la IA fabrica rápido, los controles inspeccionan, y la persona solo interviene cuando la inspección encuentra algo dudoso.
-
-## Problema que resuelve
-
-Los asistentes de IA generan código rápido, pero no garantizan que sea correcto ni que cumpla lo pedido. El desarrollador queda entre dos malas opciones: aceptar el código confiando en la IA, o revisarlo todo a mano y perder el tiempo ahorrado. Además, las pruebas que genera la propia IA pueden pasar sin verificar lo importante.
-
-## Resultado esperado
-
-Que el desarrollador pase de una especificación a un módulo funcionando en menos tiempo, sabiendo con evidencia si el resultado cumple o no, y cuándo necesita revisarlo personalmente.
-
-**Cómo se mide:**
-- Tiempo desde la especificación hasta el código aceptado.
-- Defectos detectados por pruebas independientes (ocultas), con y sin controles.
-- Porcentaje de casos que necesitaron revisión humana.
+Están en `specs/outcome.md`, que es la fuente de verdad. Aquí solo se amplía el alcance.
 
 ## Alcance
 
@@ -66,7 +51,7 @@ Que el desarrollador pase de una especificación a un módulo funcionando en men
 | Modelo de datos | `specs/data-model.md` |
 | Diagrama de arquitectura final | `specs/architecture.md` + imagen |
 | README | `README.md` |
-| AI Development Log | `AI-LOG.md` |
+| AI Development Log | `AI-LOG.md` (política en `specs/ai-log.md`) |
 | Specs: outcome, architecture, business-rules, api, acceptance-criteria, ai-log | `specs/` |
 
 ## Presentación y evaluación

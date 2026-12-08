@@ -13,6 +13,9 @@ DOCUMENTOS_OBLIGATORIOS = [
     "specs/architecture.md",
     "specs/business-rules.md",
     "specs/api.md",
+    "specs/data-model.md",
+    "specs/acceptance-criteria.md",
+    "specs/ai-log.md",
 ]
 
 

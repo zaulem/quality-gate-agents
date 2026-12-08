@@ -86,3 +86,11 @@ Formato de cada entrada:
 - **Resultado del agente:** en `business-rules.md`: convención `test_<id>_` para que RN-05.8 sea determinista, mutante detectado también por tiempo agotado, mutación no medible con 0 mutantes (condición 11) y RN-10 para el fallo del planificador o del implementador. En `api.md`: formato `{codigo, pruebas}` del implementador, mutación nula en el ejecutor y contrato del cliente de IA (`consultar`, `ErrorClienteIA`, tiempo límite de 120 s).
 - **Revisión humana:** Samuel trajo una propuesta para el caso de 0 mutantes (revisión humana y valor nulo); el agente la analizó y ajustó la ubicación (condición 11, sin renumerar) y una contradicción entre RN-03 y D5. Samuel aprobó RN-10 y pidió que las pruebas validen también las rutas de error, no solo el flujo feliz.
 - **Evidencia:** PR de este issue.
+
+### 2026-12-08 — Cierre de las specs (Issue #11)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** escribir las specs que faltaban para cerrar la fase 2.
+- **Prompt (resumen):** "Juntemos lo que falta en un PR."
+- **Resultado del agente:** `data-model.md` (tablas `ejecuciones` y `decisiones_humanas`, con nulos explícitos), `acceptance-criteria.md` (AC01–AC34, cada uno con su archivo de prueba, incluidas las rutas de error), `ai-log.md` (política del log) y el recorte de `docs/01`, que repetía el outcome.
+- **Revisión humana:** Samuel pidió no alargar la planificación y juntar las tres piezas en un solo PR. Su pedido de validar las rutas de error, no solo el flujo feliz, quedó como criterios propios (AC08, AC09, AC18, AC20, AC21, AC24, AC27).
+- **Evidencia:** PR de este issue.
