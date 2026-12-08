@@ -1,0 +1,29 @@
+{
+  "id": "tarifa-envio",
+  "nombre": "Tarifa de envío por tramos de peso",
+  "modulo": "envios.py",
+  "firma": "calcular_envio(peso_kg: int | float) -> Decimal",
+  "descripcion": "Calcula el costo total de enviar un paquete según su peso en kilogramos: una tarifa base por tramo, un recargo por kilo adicional sobre 20 kg y el ITBMS del 7%. Devuelve un Decimal con exactamente 2 decimales.",
+  "criterios": [
+    {"id": "AC01", "descripcion": "Si el peso es mayor que 0 y hasta 1 kg, inclusive, la tarifa base es 3.50."},
+    {"id": "AC02", "descripcion": "Si el peso es mayor que 1 kg y hasta 5 kg, inclusive, la tarifa base es 6.00."},
+    {"id": "AC03", "descripcion": "Si el peso es mayor que 5 kg y hasta 20 kg, inclusive, la tarifa base es 12.00."},
+    {"id": "AC04", "descripcion": "Si el peso es mayor que 20 kg, la tarifa base es 12.00 más 1.25 por cada kilo adicional sobre 20 kg. Las fracciones de kilo adicional se redondean hacia arriba: 20.1 kg cobran 1 kilo adicional y 21.2 kg cobran 2."},
+    {"id": "AC05", "descripcion": "Al resultado se le suma el ITBMS: el 7% de la tarifa base, redondeado a 2 decimales con el criterio de mitad hacia arriba (0.245 se redondea a 0.25, no a 0.24)."},
+    {"id": "AC06", "descripcion": "Devuelve un decimal.Decimal con exactamente 2 decimales (por ejemplo, Decimal('3.75')), nunca un float."},
+    {"id": "AC07", "descripcion": "Lanza ValueError si el peso es 0, negativo, mayor que 50 kg o NaN."},
+    {"id": "AC08", "descripcion": "Lanza TypeError si el peso no es int ni float. Los booleanos (True, False) se rechazan con TypeError aunque en Python sean subtipo de int."}
+  ],
+  "ejemplos": [
+    {"entrada": [0.5], "salida": "3.75"},
+    {"entrada": [3], "salida": "6.42"},
+    {"entrada": [10], "salida": "12.84"},
+    {"entrada": [22], "salida": "15.52"},
+    {"entrada": [0], "error": "ValueError"},
+    {"entrada": ["5"], "error": "TypeError"}
+  ],
+  "restricciones": [
+    "Solo biblioteca estándar de Python",
+    "Las salidas de los ejemplos son el texto del Decimal devuelto"
+  ]
+}
