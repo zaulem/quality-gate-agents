@@ -1,0 +1,24 @@
+{
+  "id": "validar-fecha",
+  "nombre": "Lector estricto de fechas AAAA-MM-DD",
+  "modulo": "fechas.py",
+  "firma": "leer_fecha(texto: str) -> datetime.date",
+  "descripcion": "Convierte un texto con formato exacto AAAA-MM-DD en un datetime.date. Cualquier texto que no tenga exactamente ese formato, o que no sea una fecha existente, se rechaza.",
+  "criterios": [
+    {"id": "AC01", "descripcion": "Para un texto válido devuelve el datetime.date correspondiente: '2026-01-05' devuelve date(2026, 1, 5)."},
+    {"id": "AC02", "descripcion": "El formato es exactamente AAAA-MM-DD: 10 caracteres, año de 4 dígitos, mes y día de 2 dígitos (con cero a la izquierda) y guiones como separadores. Lanza ValueError ante cualquier otro formato, por ejemplo '20260105', '2026-1-5', '2026/01/05' o la notación de semana ISO '2026-W02-1'."},
+    {"id": "AC03", "descripcion": "Los dígitos deben ser ASCII del 0 al 9. Lanza ValueError si aparecen dígitos de otros sistemas de escritura, como los de ancho completo ('２０２６-01-05') o los arábigos ('١')."},
+    {"id": "AC04", "descripcion": "Lanza ValueError si el texto contiene espacios, tabulaciones o saltos de línea en cualquier posición, incluido un salto de línea al final."},
+    {"id": "AC05", "descripcion": "La fecha debe existir en el calendario gregoriano: mes entre 01 y 12 y día válido para ese mes. El 29 de febrero solo existe en años bisiestos (divisibles entre 4, salvo los divisibles entre 100 que no lo son entre 400). Si no existe, lanza ValueError."},
+    {"id": "AC06", "descripcion": "El año debe estar entre 0001 y 9999; el año 0000 lanza ValueError."},
+    {"id": "AC07", "descripcion": "Lanza TypeError si el argumento no es str."}
+  ],
+  "ejemplos": [
+    {"entrada": ["2026-01-05"], "salida": "date(2026, 1, 5)"},
+    {"entrada": ["2024-02-29"], "salida": "date(2024, 2, 29)"},
+    {"entrada": ["2026-1-5"], "error": "ValueError"},
+    {"entrada": ["2026-04-31"], "error": "ValueError"},
+    {"entrada": [20260105], "error": "TypeError"}
+  ],
+  "restricciones": ["Solo biblioteca estándar de Python"]
+}

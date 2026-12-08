@@ -110,3 +110,11 @@ Formato de cada entrada:
 - **Resultado del agente:** `catalogo/comparar-versiones.json` con 7 criterios (comparación numérica, tres segmentos, solo dígitos ASCII, sin espacios ni saltos de línea, sin ceros a la izquierda, `TypeError` con argumentos que no son texto) y 11 pruebas ocultas ligadas a su AC. Las comprobó contra tres soluciones: la correcta (11 de 11 pasan), una "cuidadosa" con `isdigit()` (fallan 4 casos: dígitos Unicode y ceros a la izquierda) y una ingenua con `split` + `int()` (fallan 14 casos). Detectó que `unittest` cuenta cada `subTest` fallido por separado, así que el ejecutor deberá contar pruebas fallidas y no casos (pendiente para la fase 4).
 - **Revisión humana:** Samuel eligió que los ceros a la izquierda sean inválidos, ejecutó las pruebas contra las tres soluciones con los mismos resultados y las aprobó.
 - **Evidencia:** PR de este issue; salidas de `unittest` (`OK`, `FAILED (failures=4)`, `FAILED (failures=12, errors=2)`).
+
+### 2026-12-08 — Especificación validar-fecha y pruebas ocultas (Issue #17)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** escribir la tercera especificación del catálogo y sus pruebas ocultas.
+- **Prompt (resumen):** "Vamos a hacer la A ahora" (completar el catálogo antes de pasar al núcleo).
+- **Resultado del agente:** antes de escribir, comprobó en Python 3.12 qué aceptan `date.fromisoformat`, `strptime` y una expresión regular con `\d` y `$`. Encontró una trampa que no estaba prevista: `fromisoformat` acepta la notación de semana ISO (`"2026-W02-1"`). Escribió `catalogo/validar-fecha.json` con 7 criterios (formato exacto, dígitos ASCII, sin espacios ni saltos de línea, fecha existente, año 0001–9999, `TypeError`) y 12 pruebas ocultas. Las comprobó contra cuatro soluciones: la correcta (12 de 12 pasan) y tres naturales, cada una con una trampa distinta: `fromisoformat` (3 fallos), `strptime` (4) y expresión regular (3). Los bisiestos quedaron como casos de control, porque `datetime` los resuelve solo.
+- **Revisión humana:** Samuel decidió completar el catálogo antes de la fase 4, aunque el agente recomendaba avanzar al núcleo, porque había tiempo en el día. Ejecutó las pruebas contra las cuatro soluciones con los mismos resultados y las aprobó.
+- **Evidencia:** PR de este issue; salidas de `unittest`.
