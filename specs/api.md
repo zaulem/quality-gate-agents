@@ -112,7 +112,7 @@ Se pide con `--json-schema`, así que llega validado. El orquestador, no el agen
 
 | Recibe | Devuelve |
 |---|---|
-| Código del módulo + archivo de pruebas | `pruebas_total`, `pruebas_fallidas`, `cobertura` (%), `mutantes_total`, `mutantes_detectados`, `mutacion` (% o nulo si `mutantes_total` es 0, RN-03), `error` (si no cargó o excedió el tiempo), `salida` (texto de la ejecución) |
+| Código del módulo + archivo de pruebas | `pruebas_total`, `pruebas_fallidas`, `cobertura` (%), `mutantes_total`, `mutantes_detectados`, `mutacion` (% o nulo si `mutantes_total` es 0, RN-03), `error` (`None`, `"carga"` si el código no se pudo cargar o `"tiempo"` si se excedió el tiempo límite), `salida` (texto de la ejecución, con el detalle del error) |
 
 ## 6. Control de calidad
 

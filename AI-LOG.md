@@ -118,3 +118,11 @@ Formato de cada entrada:
 - **Resultado del agente:** antes de escribir, comprobó en Python 3.12 qué aceptan `date.fromisoformat`, `strptime` y una expresión regular con `\d` y `$`. Encontró una trampa que no estaba prevista: `fromisoformat` acepta la notación de semana ISO (`"2026-W02-1"`). Escribió `catalogo/validar-fecha.json` con 7 criterios (formato exacto, dígitos ASCII, sin espacios ni saltos de línea, fecha existente, año 0001–9999, `TypeError`) y 12 pruebas ocultas. Las comprobó contra cuatro soluciones: la correcta (12 de 12 pasan) y tres naturales, cada una con una trampa distinta: `fromisoformat` (3 fallos), `strptime` (4) y expresión regular (3). Los bisiestos quedaron como casos de control, porque `datetime` los resuelve solo.
 - **Revisión humana:** Samuel decidió completar el catálogo antes de la fase 4, aunque el agente recomendaba avanzar al núcleo, porque había tiempo en el día. Ejecutó las pruebas contra las cuatro soluciones con los mismos resultados y las aprobó.
 - **Evidencia:** PR de este issue; salidas de `unittest`.
+
+### 2026-12-08 — Control de calidad determinista (Issue #19)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** programar la pieza 1 de la fase 4: `nucleo/control_calidad.py`.
+- **Prompt (resumen):** "Me gusta el diseño; continúa."
+- **Resultado del agente:** propuso el orden de la fase 4 (primero lo que no usa IA, al final el orquestador) y el diseño del control de calidad: una función pura que evalúa las 11 reglas de RN-05 con tres estados (cumple, no cumple, no aplica) y decide por orden. RN-05.8 se comprueba leyendo los nombres de las pruebas con `ast`, sin ejecutarlas. Ajustó `api.md` §5 para que `error` distinga `carga` de `tiempo`. Escribió 16 pruebas (AC01–AC12, con los límites exactos) y comprobó que detectan errores introducidos a propósito en los umbrales y en el prefijo `test_<id>_`.
+- **Revisión humana:** Samuel aprobó el orden y decidió adelantar el mutador a la fase 4, después del ejecutor, para ver veredictos completos desde la primera corrida real. Propuso que la web muestre qué agente está trabajando; se acordó que el orquestador avise cada etapa con una función opcional y se definirá en la pieza 6.
+- **Evidencia:** PR de este issue; `python -m unittest discover -s tests` → 17 pruebas, OK.
