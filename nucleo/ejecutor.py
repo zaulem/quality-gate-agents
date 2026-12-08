@@ -61,9 +61,15 @@ def _leer_cobertura(carpeta, tiempo_limite):
     return round(datos["totals"]["percent_covered"], 1)
 
 
-def medir(carpeta, tiempo_limite=TIEMPO_LIMITE):
-    """Ejecuta las pruebas que ya están en la carpeta y devuelve las mediciones."""
-    comando = [sys.executable, "-m", "coverage", "run", "--source=.", "--omit=test_*.py", str(CORREDOR)]
+def medir(carpeta, tiempo_limite=TIEMPO_LIMITE, con_cobertura=True):
+    """Ejecuta las pruebas que ya están en la carpeta y devuelve las mediciones.
+
+    Sin cobertura es más rápido; lo usa el mutador, que solo necesita saber si alguna prueba falla.
+    """
+    if con_cobertura:
+        comando = [sys.executable, "-m", "coverage", "run", "--source=.", "--omit=test_*.py", str(CORREDOR)]
+    else:
+        comando = [sys.executable, str(CORREDOR)]
     try:
         proceso = _correr(comando, carpeta, tiempo_limite)
     except subprocess.TimeoutExpired:
@@ -77,10 +83,12 @@ def medir(carpeta, tiempo_limite=TIEMPO_LIMITE):
     if resultado["error"]:
         return _mediciones(error="carga", salida=resultado["detalle"])
 
-    try:
-        cobertura = _leer_cobertura(carpeta, tiempo_limite)
-    except subprocess.TimeoutExpired:
-        cobertura = None
+    cobertura = None
+    if con_cobertura:
+        try:
+            cobertura = _leer_cobertura(carpeta, tiempo_limite)
+        except subprocess.TimeoutExpired:
+            pass
     return _mediciones(
         pruebas_total=resultado["pruebas_total"],
         pruebas_fallidas=resultado["pruebas_fallidas"],
@@ -99,7 +107,7 @@ def crear_carpeta(carpeta_base=None):
     return Path(tempfile.mkdtemp(prefix="ejecucion_", dir=base))
 
 
-def ejecutar(codigo, pruebas, modulo, tiempo_limite=TIEMPO_LIMITE, carpeta_base=None):
+def ejecutar(codigo, pruebas, modulo, tiempo_limite=TIEMPO_LIMITE, carpeta_base=None, con_cobertura=True):
     """Escribe el módulo y sus pruebas en el sandbox, los ejecuta y devuelve las mediciones.
 
     Sirve también para las pruebas ocultas: se pasa su texto en lugar de las
@@ -109,6 +117,6 @@ def ejecutar(codigo, pruebas, modulo, tiempo_limite=TIEMPO_LIMITE, carpeta_base=
     try:
         (carpeta / modulo).write_text(codigo, encoding="utf-8")
         (carpeta / f"test_{modulo}").write_text(pruebas, encoding="utf-8")
-        return medir(carpeta, tiempo_limite)
+        return medir(carpeta, tiempo_limite, con_cobertura)
     finally:
         shutil.rmtree(carpeta, ignore_errors=True)

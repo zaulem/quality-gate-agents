@@ -78,6 +78,13 @@ class TestCasos(unittest.TestCase):
         self.assertEqual(mediciones["pruebas_total"], 3)
         self.assertEqual(mediciones["pruebas_fallidas"], 1)
 
+    def test_ac19_sin_cobertura_cuenta_igual_las_pruebas(self):
+        pruebas = PRUEBAS_COMPLETAS.replace("doble(3), 6", "doble(3), 7")
+        mediciones = self.ejecutar(CODIGO, pruebas, con_cobertura=False)
+        self.assertEqual(mediciones["pruebas_total"], 2)
+        self.assertEqual(mediciones["pruebas_fallidas"], 1)
+        self.assertIsNone(mediciones["cobertura"])
+
     def test_ac19_lo_que_imprime_el_codigo_no_altera_la_medicion(self):
         codigo = 'print(\'{"error": "carga"}\')\n' + CODIGO
         mediciones = self.ejecutar(codigo, PRUEBAS_COMPLETAS)
