@@ -97,6 +97,7 @@ Closes #N
 | `acceptance-criteria.md` | Criterios numerados (AC01, AC02…) y la prueba que cubre cada uno |
 | `data-model.md` | Tablas de SQLite, campos y relaciones |
 | `api.md` | Qué recibe y qué devuelve cada componente |
+| `ai-log.md` | Política del AI Development Log (el registro está en `AI-LOG.md`) |
 
 - **Trazabilidad:** cada criterio de aceptación debe apuntar a la prueba que lo verifica.
 - **Cambios de herramienta:** se registran en `architecture.md` con fecha, motivo y efecto, y se actualiza el diagrama (versión 2).

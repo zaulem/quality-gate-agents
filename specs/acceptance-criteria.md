@@ -1,0 +1,92 @@
+# Criterios de aceptación de la herramienta
+
+Qué debe cumplir la herramienta para darla por terminada. Cada criterio apunta a la prueba que lo verifica (trazabilidad).
+
+**No confundir** con los criterios de cada especificación del catálogo: aquellos viven en `catalogo/*.json`, describen la función que generan los agentes y también se numeran AC01, AC02… dentro de cada especificación.
+
+**Rutas de error:** cada falla definida en las reglas de negocio tiene su propio criterio, no solo el flujo feliz. Las pruebas no llaman a Claude: simulan sus respuestas a través del cliente de IA (`architecture.md` D4), así que corren en el CI.
+
+Los nombres de los archivos de prueba son los previstos; si cambian al programar, se actualiza esta tabla en el mismo PR.
+
+## Control de calidad — `tests/test_control_calidad.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC01 | Si el código no carga (sintaxis o importación), el veredicto es `rechazado` | RN-05.1 |
+| AC02 | Si la ejecución excede el tiempo límite, el veredicto es `rechazado` | RN-05.2 |
+| AC03 | Si no hay pruebas o alguna falla, el veredicto es `rechazado` | RN-05.3 |
+| AC04 | Cobertura < 70% → `rechazado`; 70%–84% → `revision_humana`; ≥ 85% no bloquea (incluye los límites exactos 69.9, 70, 84.9 y 85) | RN-04, RN-05.4 y 6 |
+| AC05 | Mutación < 50% → `rechazado`; 50%–69% → `revision_humana`; ≥ 70% no bloquea (incluye los límites exactos) | RN-04, RN-05.5 y 7 |
+| AC06 | Un criterio sin prueba `test_<id>_` lleva a `revision_humana`; `test_ac01_x` cubre AC01 pero no AC010 | RN-03, RN-05.8 |
+| AC07 | Si el revisor dice `no_cumple` o `dudoso` con métricas aprobadas, el veredicto es `revision_humana` | RN-05.9 |
+| AC08 | Si el revisor no dio respuesta válida tras el reintento, el veredicto es `revision_humana` | RN-05.10 |
+| AC09 | Con mutación nula, el veredicto es `revision_humana` y no se aplican las reglas 5 ni 7 | RN-03, RN-05.11 |
+| AC10 | Con todo aprobado y el revisor en `cumple`, el veredicto es `aceptado` | RN-05 |
+| AC11 | Si aplican a la vez un rechazo y una revisión humana, gana el rechazo | RN-05 (orden) |
+| AC12 | El veredicto incluye la lista de reglas evaluadas con su resultado | RN-05 |
+
+## Revisor — `tests/test_revisor.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC13 | Una respuesta con el formato de `api.md` sección 4 se acepta | `api.md` §4 |
+| AC14 | Se marca inválida si falta un campo, un valor está fuera de lo permitido o falta un criterio | `api.md` §4 |
+| AC15 | Ante una respuesta inválida se repite solo la llamada del revisor, una única vez | RN-06 |
+
+## Cliente de IA — `tests/test_cliente_llm.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC16 | Toda llamada usa las opciones de aislamiento y el modelo de la constante `MODELO` | D2, D3 |
+| AC17 | Con esquema devuelve `structured_output`; sin esquema, el texto | `api.md` §8 |
+| AC18 | Lanza `ErrorClienteIA` si el proceso falla, si hay `is_error`, si se excede el tiempo o si falta `structured_output` | `api.md` §8 |
+
+## Ejecutor de pruebas — `tests/test_ejecutor.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC19 | Ejecuta las pruebas en el sandbox y devuelve total, fallidas y cobertura | `api.md` §5 |
+| AC20 | Corta la ejecución al exceder el tiempo límite e informa el error | RN-09 |
+| AC21 | Informa el error si el código no carga | RN-05.1 |
+
+## Mutador — `tests/test_mutador.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC22 | Genera un mutante por cada operador de la tabla de D5, cambiando uno a la vez | D5 |
+| AC23 | Un mutante cuenta como detectado si una prueba falla o se agota el tiempo | RN-03 |
+| AC24 | Sin operadores que mutar, la mutación es nula (no 0 ni 100) | RN-03 |
+
+## Orquestador — `tests/test_orquestador.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC25 | En modo con controles recorre el flujo completo y guarda la ejecución | `architecture.md` §3 |
+| AC26 | En modo sin controles omite ejecución, revisor y control de calidad, y el veredicto es `aceptado` | RN-08 |
+| AC27 | Si falla el planificador o el implementador, guarda estado `error` con el motivo, sin veredicto ni pruebas ocultas | RN-10 |
+| AC28 | Las pruebas ocultas se ejecutan tras cada ejecución completada y nunca aparecen en lo que se envía a los agentes | RN-03 |
+| AC29 | Registra la decisión humana solo en ejecuciones con `revision_humana` | RN-07 |
+
+## Servidor MCP — `tests/test_mcp.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC30 | Lista las especificaciones y entrega una por su `id` | `api.md` §2 |
+| AC31 | Con un `id` inexistente devuelve error | `api.md` §2 |
+
+## Base de datos y comparación — `tests/test_base_datos.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC32 | Guarda y lee una ejecución conservando los nulos | `data-model.md` |
+| AC33 | Cuenta defectos escapados según RN-08 y excluye las ejecuciones con error | RN-08, RN-10 |
+
+## Proyecto — `tests/test_estructura.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC34 | Existen los documentos y specs obligatorios | `docs/03` |
+
+## Verificación manual
+
+La interfaz en Streamlit se verifica a mano en la demo: elegir especificación, ejecutar, ver resultado y aprobar o rechazar una revisión humana. No tiene prueba automatizada.
