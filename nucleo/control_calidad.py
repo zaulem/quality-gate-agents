@@ -52,7 +52,8 @@ def _regla(numero, resultado, detalle):
     return {"regla": f"RN-05.{numero}", "resultado": resultado, "detalle": detalle}
 
 
-def _evaluar_reglas(especificacion, pruebas, mediciones, revision):
+def _reglas_de_rechazo(mediciones):
+    """Condiciones 1 a 5 de RN-05: solo usan mediciones."""
     error = mediciones.get("error")
     total = mediciones.get("pruebas_total")
     fallidas = mediciones.get("pruebas_fallidas")
@@ -81,11 +82,33 @@ def _evaluar_reglas(especificacion, pruebas, mediciones, revision):
         reglas.append(_regla(4, NO_CUMPLE if cobertura < COBERTURA_RECHAZO else CUMPLE,
                              f"Cobertura {cobertura:.1f}% (mínimo {COBERTURA_RECHAZO:.0f}%)"))
 
-    if error or mutacion is None:
+    if error or (mutacion is None and _hay_rechazo(reglas)):
+        reglas.append(_regla(5, NO_APLICA, "La mutación no se midió: ya hay rechazo"))
+    elif mutacion is None:
         reglas.append(_regla(5, NO_APLICA, "Mutación no medible"))
     else:
         reglas.append(_regla(5, NO_CUMPLE if mutacion < MUTACION_RECHAZO else CUMPLE,
                              f"Mutación {mutacion:.1f}% (mínimo {MUTACION_RECHAZO:.0f}%)"))
+    return reglas
+
+
+def _hay_rechazo(reglas):
+    return any(regla["resultado"] == NO_CUMPLE for regla in reglas)
+
+
+def rechazo_seguro(mediciones):
+    """True si ya aplica una condición de rechazo (1 a 5): nada posterior cambia el veredicto."""
+    return _hay_rechazo(_reglas_de_rechazo(mediciones))
+
+
+def _evaluar_reglas(especificacion, pruebas, mediciones, revision):
+    error = mediciones.get("error")
+    cobertura = mediciones.get("cobertura")
+    mutacion = mediciones.get("mutacion")
+    reglas = _reglas_de_rechazo(mediciones)
+    # Rechazo seguro antes de la mutación (1 a 4) y antes del revisor (1 a 5).
+    rechazo_previo_a_mutacion = _hay_rechazo(reglas[:4])
+    rechazo_previo_a_revisor = _hay_rechazo(reglas)
 
     # Revisión humana
     if error or cobertura is None or cobertura < COBERTURA_RECHAZO:
@@ -108,7 +131,10 @@ def _evaluar_reglas(especificacion, pruebas, mediciones, revision):
     else:
         reglas.append(_regla(8, CUMPLE, "Todos los criterios tienen prueba"))
 
-    if revision is None:
+    if revision is None and rechazo_previo_a_revisor:
+        reglas.append(_regla(9, NO_APLICA, "No se consultó al revisor: ya hay rechazo"))
+        reglas.append(_regla(10, NO_APLICA, "No se consultó al revisor: ya hay rechazo"))
+    elif revision is None:
         reglas.append(_regla(9, NO_APLICA, "Sin evaluación válida del revisor"))
         reglas.append(_regla(10, NO_CUMPLE, "El revisor no entregó una respuesta válida"))
     else:
@@ -118,6 +144,8 @@ def _evaluar_reglas(especificacion, pruebas, mediciones, revision):
 
     if error:
         reglas.append(_regla(11, NO_APLICA, "No se ejecutaron las pruebas"))
+    elif mutacion is None and rechazo_previo_a_mutacion:
+        reglas.append(_regla(11, NO_APLICA, "La mutación no se midió: ya hay rechazo"))
     elif mutacion is None:
         reglas.append(_regla(11, NO_CUMPLE, "Mutación no medible: no hay operadores que mutar"))
     else:
@@ -130,7 +158,7 @@ def evaluar(especificacion, pruebas, mediciones, revision):
     """Aplica RN-05 y devuelve {"veredicto": ..., "reglas": [...]}.
 
     revision es la respuesta validada del revisor, o None si no dio una válida
-    después del reintento (RN-06).
+    después del reintento (RN-06) o si no se le consultó por un rechazo seguro.
     """
     reglas = _evaluar_reglas(especificacion, pruebas, mediciones, revision)
     fallidas = {regla["regla"] for regla in reglas if regla["resultado"] == NO_CUMPLE}

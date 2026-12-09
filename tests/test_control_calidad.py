@@ -9,6 +9,7 @@ from nucleo.control_calidad import (
     REVISION_HUMANA,
     criterios_sin_prueba,
     evaluar,
+    rechazo_seguro,
 )
 
 ESPECIFICACION = {"criterios": [{"id": "AC01", "descripcion": "a"}, {"id": "AC02", "descripcion": "b"}]}
@@ -40,6 +41,10 @@ def evaluar_con(pruebas=PRUEBAS, revision=REVISION_CUMPLE, **cambios):
 
 def resultado_de(evaluacion, regla):
     return next(r["resultado"] for r in evaluacion["reglas"] if r["regla"] == regla)
+
+
+def detalle_de(evaluacion, regla):
+    return next(r["detalle"] for r in evaluacion["reglas"] if r["regla"] == regla)
 
 
 class TestRechazo(unittest.TestCase):
@@ -111,6 +116,38 @@ class TestRevisionHumana(unittest.TestCase):
 
     def test_ac09_mutacion_nula_no_salva_de_un_rechazo(self):
         self.assertEqual(evaluar_con(mutacion=None, cobertura=50.0)["veredicto"], RECHAZADO)
+
+
+class TestRechazoSeguro(unittest.TestCase):
+    def test_ac35_detecta_cada_condicion_de_rechazo(self):
+        casos = {
+            "carga": {"error": "carga"},
+            "tiempo": {"error": "tiempo"},
+            "sin pruebas": {"pruebas_total": 0},
+            "pruebas fallidas": {"pruebas_fallidas": 1},
+            "cobertura baja": {"cobertura": 69.9},
+            "mutación baja": {"mutacion": 49.9},
+        }
+        for nombre, cambios in casos.items():
+            with self.subTest(caso=nombre):
+                self.assertTrue(rechazo_seguro(mediciones(**cambios)))
+
+    def test_ac35_sin_rechazo_aunque_haya_zona_gris_o_falte_la_mutacion(self):
+        for cambios in ({}, {"cobertura": 75.0}, {"mutacion": 60.0}, {"mutacion": None}):
+            with self.subTest(cambios=cambios):
+                self.assertFalse(rechazo_seguro(mediciones(**cambios)))
+
+    def test_ac35_revisor_no_consultado_no_da_un_motivo_falso(self):
+        evaluacion = evaluar_con(mutacion=40.0, revision=None)
+        self.assertEqual(evaluacion["veredicto"], RECHAZADO)
+        self.assertEqual(resultado_de(evaluacion, "RN-05.9"), NO_APLICA)
+        self.assertEqual(resultado_de(evaluacion, "RN-05.10"), NO_APLICA)
+
+    def test_ac35_mutacion_no_medida_por_rechazo_no_da_un_motivo_falso(self):
+        evaluacion = evaluar_con(pruebas_fallidas=1, mutacion=None, revision=None)
+        self.assertEqual(evaluacion["veredicto"], RECHAZADO)
+        self.assertEqual(resultado_de(evaluacion, "RN-05.11"), NO_APLICA)
+        self.assertIn("ya hay rechazo", detalle_de(evaluacion, "RN-05.5"))
 
 
 class TestVeredicto(unittest.TestCase):

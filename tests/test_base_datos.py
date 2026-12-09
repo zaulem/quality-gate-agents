@@ -49,6 +49,11 @@ class TestBaseDatos(unittest.TestCase):
         self.assertEqual(leida["reglas_evaluadas"][0]["regla"], "RN-05.11")
         self.assertIsNone(leida["decision_humana"])
 
+    def test_ac39_guarda_los_mutantes_sobrevivientes(self):
+        sobrevivientes = ["línea 43: <= → <"]
+        identificador = guardar_ejecucion(ejecucion(mutantes_sobrevivientes=sobrevivientes), ruta=self.ruta)
+        self.assertEqual(obtener_ejecucion(identificador, ruta=self.ruta)["mutantes_sobrevivientes"], sobrevivientes)
+
     def test_ac32_ejecucion_con_error_sin_veredicto(self):
         identificador = guardar_ejecucion(
             {"especificacion_id": "tarifa-envio", "modo": "sin_controles", "modelo": "sonnet",
