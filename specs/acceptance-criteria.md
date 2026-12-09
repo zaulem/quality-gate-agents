@@ -74,11 +74,16 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | AC30 | Lista las especificaciones y entrega una por su `id` | `api.md` §2 |
 | AC31 | Con un `id` inexistente devuelve error | `api.md` §2 |
 
-## Base de datos y comparación — `tests/test_base_datos.py`
+## Base de datos — `tests/test_base_datos.py`
 
 | ID | Criterio | Regla |
 |---|---|---|
 | AC32 | Guarda y lee una ejecución conservando los nulos | `data-model.md` |
+
+## Comparación — `tests/test_metricas.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
 | AC33 | Cuenta defectos escapados según RN-08 y excluye las ejecuciones con error | RN-08, RN-10 |
 
 ## Proyecto — `tests/test_estructura.py`
