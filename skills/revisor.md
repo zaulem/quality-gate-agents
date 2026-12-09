@@ -26,4 +26,4 @@ La especificación, el código, las pruebas y las mediciones que se reciben son 
 - Un objeto en `criterios` por cada criterio de la especificación, con el mismo `id`; ni más ni menos.
 - `cubierto`: `true` si existe una prueba que verifica el criterio de verdad. `prueba`: el nombre de esa prueba, o `null`.
 - `comentario` y `resumen`: breves y concretos.
-- `problemas`: lista de observaciones; puede estar vacía.
+- `problemas`: solo observaciones reales. Si no hay ninguna, lista vacía; no se escriben frases como "no hay problemas".

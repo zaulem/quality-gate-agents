@@ -16,6 +16,7 @@ class TestPlanificador(unittest.TestCase):
         instrucciones, mensaje = consultar.call_args.args
         self.assertIn('"tarifa-envio"', mensaje)
         self.assertIn("test_<id", instrucciones)
+        self.assertIn("unittest", instrucciones)
 
     @mock.patch.object(planificador, "consultar", side_effect=ErrorClienteIA("caído"))
     def test_el_error_llega_al_orquestador(self, _):
