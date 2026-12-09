@@ -6,20 +6,20 @@
   "descripcion": "Compara dos versiones con formato MAYOR.MENOR.PARCHE y devuelve 1 si la primera es mayor, -1 si es menor y 0 si son iguales. Las dos versiones se validan siempre, antes de compararlas.",
   "criterios": [
     {"id": "AC01", "descripcion": "Devuelve 1, -1 o 0 comparando primero MAYOR, luego MENOR y luego PARCHE."},
-    {"id": "AC02", "descripcion": "Cada segmento se compara como número entero, no como texto: '1.10.0' es mayor que '1.9.0'."},
-    {"id": "AC03", "descripcion": "Lanza ValueError si una versión no tiene exactamente tres segmentos separados por punto (por ejemplo, '1.2' o '1.2.3.4')."},
-    {"id": "AC04", "descripcion": "Lanza ValueError si un segmento está vacío o contiene algo distinto de dígitos ASCII del 0 al 9: signos (+, -), guiones bajos, letras o dígitos de otros sistemas de escritura (por ejemplo, '١' o '²')."},
+    {"id": "AC02", "descripcion": "Cada segmento se compara como número entero, no como texto: '2.12.0' es mayor que '2.3.0'."},
+    {"id": "AC03", "descripcion": "Lanza ValueError si una versión no tiene exactamente tres segmentos separados por punto (por ejemplo, '3.4' o '3.4.5.6')."},
+    {"id": "AC04", "descripcion": "Lanza ValueError si un segmento está vacío o contiene algo distinto de dígitos ASCII del 0 al 9: signos (+, -), guiones bajos, letras o dígitos de otros sistemas de escritura (por ejemplo, '३' o '³')."},
     {"id": "AC05", "descripcion": "Lanza ValueError si la versión contiene espacios, tabulaciones o saltos de línea en cualquier posición, incluidos el inicio y el final."},
-    {"id": "AC06", "descripcion": "Lanza ValueError si un segmento tiene ceros a la izquierda ('1.01.0', '01.0.0'). El segmento '0' por sí solo es válido."},
+    {"id": "AC06", "descripcion": "Lanza ValueError si un segmento tiene ceros a la izquierda ('2.05.1', '07.1.0'). El segmento '0' por sí solo es válido."},
     {"id": "AC07", "descripcion": "Lanza TypeError si alguno de los dos argumentos no es str."}
   ],
   "ejemplos": [
-    {"entrada": ["1.10.0", "1.9.0"], "salida": 1},
-    {"entrada": ["1.2.3", "1.2.3"], "salida": 0},
+    {"entrada": ["2.12.0", "2.3.0"], "salida": 1},
+    {"entrada": ["4.5.6", "4.5.6"], "salida": 0},
     {"entrada": ["0.9.9", "1.0.0"], "salida": -1},
-    {"entrada": ["1.2", "1.2.3"], "error": "ValueError"},
-    {"entrada": ["1.01.0", "1.1.0"], "error": "ValueError"},
-    {"entrada": [1, "1.0.0"], "error": "TypeError"}
+    {"entrada": ["3.4", "3.4.5"], "error": "ValueError"},
+    {"entrada": ["2.05.1", "2.5.1"], "error": "ValueError"},
+    {"entrada": [2, "2.0.0"], "error": "TypeError"}
   ],
   "restricciones": ["Solo biblioteca estándar de Python"]
 }

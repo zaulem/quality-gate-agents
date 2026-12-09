@@ -161,3 +161,11 @@ Formato de cada entrada:
 - **Limitación de la mutación (D5), caso real:** el mutante sobreviviente `elif peso_kg <= 20` → `< 20` es equivalente: con 20 kg da 12.00 por los dos caminos, así que ninguna prueba puede detectarlo. Por eso la mutación fue 90.9 % y no 100 %, y por eso el umbral no exige 100 %.
 - **Error del agente de desarrollo:** las especificaciones del catálogo repiten valores de las pruebas ocultas (por ejemplo 20.1 y 21.2 en la tarifa). Se corrige en el siguiente PR cambiando los ejemplos sin quitar las reglas.
 - **Evidencia:** PR de este issue (4 commits); `python -m unittest discover -s tests` → 94 pruebas, OK.
+
+### 2026-12-09 — Ejemplos del catálogo sin valores de las pruebas ocultas (Issue #29)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** corregir el error registrado en el #27: las especificaciones del catálogo repetían valores de las pruebas ocultas.
+- **Prompt (resumen):** "Sí, apruebo los reemplazos, adelante y me lo muestras."
+- **Resultado del agente:** cambió los valores de ejemplo de los criterios y de `ejemplos` en las tres especificaciones; las reglas y sus trampas siguen escritas igual (por ejemplo, el redondeo ahora se ilustra con 2.065 → 2.07, que también distingue la mitad hacia arriba del redondeo de Python). Las pruebas ocultas no cambiaron. Quedan tres coincidencias neutras: `3.75` (la única salida posible del primer tramo) y las versiones `1.0.0` y `2.0.0`, que en las pruebas ocultas solo acompañan al valor que se prueba.
+- **Revisión humana:** Samuel aprobó cada reemplazo antes de aplicarlo.
+- **Evidencia:** PR de este issue; script que cruza los valores de las especificaciones con los literales de las pruebas ocultas; los ejemplos dan lo indicado con las soluciones de referencia; pruebas ocultas contra las referencias: 17, 11 y 12 OK; `python -m unittest discover -s tests` → 94 pruebas, OK.
