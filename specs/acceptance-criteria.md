@@ -71,6 +71,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | AC37 | Si el código no carga con las pruebas ocultas, todas cuentan como fallidas | RN-08 |
 | AC38 | Los dos modos llaman al planificador y al implementador con los mismos argumentos | RN-08 |
 | AC39 | Informa cada etapa con `al_avanzar` y guarda los mutantes sobrevivientes | `api.md` §7, `data-model.md` |
+| AC41 | Guarda la salida de las pruebas del implementador, limitada a los últimos 10 000 caracteres | `data-model.md` |
 
 ## Servidor MCP — `tests/test_mcp.py`
 
@@ -90,6 +91,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | ID | Criterio | Regla |
 |---|---|---|
 | AC33 | Cuenta defectos escapados según RN-08 y excluye las ejecuciones con error | RN-08, RN-10 |
+| AC40 | Cuenta los rechazos de código correcto según RN-08 | RN-08 |
 
 ## Proyecto — `tests/test_estructura.py`
 

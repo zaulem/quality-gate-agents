@@ -12,6 +12,11 @@ def es_defecto_escapado(ejecucion):
     return ejecucion["veredicto"] == "aceptado" and (ejecucion["ocultas_fallidas"] or 0) > 0
 
 
+def es_rechazo_de_codigo_correcto(ejecucion):
+    """RN-08: código rechazado que pasa todas las pruebas ocultas (costo de los controles)."""
+    return ejecucion["veredicto"] == "rechazado" and ejecucion["ocultas_fallidas"] == 0
+
+
 def _promedio(valores):
     return round(sum(valores) / len(valores), 1) if valores else None
 
@@ -25,6 +30,7 @@ def resumen_por_modo(ejecuciones, modo):
         "modo": modo,
         "ejecuciones": len(completadas),
         "defectos_escapados": sum(1 for e in completadas if es_defecto_escapado(e)),
+        "rechazos_codigo_correcto": sum(1 for e in completadas if es_rechazo_de_codigo_correcto(e)),
         "revision_humana_porcentaje": (
             round(len(en_revision) / len(completadas) * 100, 1) if completadas else None
         ),

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS ejecuciones (
     pruebas             TEXT,
     pruebas_total       INTEGER,
     pruebas_fallidas    INTEGER,
+    salida_pruebas      TEXT,
     cobertura           REAL,
     mutantes_total      INTEGER,
     mutantes_detectados INTEGER,
@@ -52,7 +53,7 @@ CREATE TABLE IF NOT EXISTS decisiones_humanas (
 COLUMNAS_EJECUCION = (
     "especificacion_id", "modo", "modelo", "estado", "motivo_error", "fecha",
     "duracion_segundos", "llamadas_modelo", "plan", "codigo", "pruebas",
-    "pruebas_total", "pruebas_fallidas", "cobertura", "mutantes_total",
+    "pruebas_total", "pruebas_fallidas", "salida_pruebas", "cobertura", "mutantes_total",
     "mutantes_detectados", "mutacion", "mutantes_sobrevivientes", "respuesta_revisor", "veredicto",
     "reglas_evaluadas", "ocultas_total", "ocultas_fallidas",
 )

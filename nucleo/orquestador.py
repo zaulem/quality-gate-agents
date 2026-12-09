@@ -26,6 +26,7 @@ CON_CONTROLES = "con_controles"
 SIN_CONTROLES = "sin_controles"
 MODOS = (CON_CONTROLES, SIN_CONTROLES)
 CARPETA_OCULTAS = Path(__file__).resolve().parents[1] / "pruebas_ocultas"
+LIMITE_SALIDA = 10_000  # caracteres de la salida de las pruebas que se guardan (los últimos)
 
 
 def _ahora():
@@ -42,6 +43,7 @@ def _medir_con_controles(especificacion, codigo, pruebas, avisar):
     avisar("Ejecutando las pruebas y midiendo la cobertura…")
     mediciones = ejecutar_pruebas(codigo, pruebas, modulo)
     datos = {campo: mediciones[campo] for campo in ("pruebas_total", "pruebas_fallidas", "cobertura")}
+    datos["salida_pruebas"] = mediciones["salida"][-LIMITE_SALIDA:]
 
     if not rechazo_seguro(mediciones):
         avisar("Preparando las pruebas de mutación…")

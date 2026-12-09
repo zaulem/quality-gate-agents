@@ -160,6 +160,7 @@ class TestRechazoSeguro(BaseOrquestador):
         self.revisar.assert_not_called()
         self.assertEqual(ejecucion["veredicto"], "rechazado")
         self.assertEqual(ejecucion["llamadas_modelo"], 2)
+        self.assertIn("test_ac01_doble", ejecucion["salida_pruebas"])  # se ve qué prueba falló
         self.assertIsNone(ejecucion["mutacion"])
         no_aplican = {r["regla"] for r in ejecucion["reglas_evaluadas"] if r["resultado"] == "no_aplica"}
         self.assertLessEqual({"RN-05.5", "RN-05.9", "RN-05.10", "RN-05.11"}, no_aplican)
@@ -171,6 +172,17 @@ class TestRechazoSeguro(BaseOrquestador):
         self.revisar.assert_not_called()
         self.assertEqual(ejecucion["veredicto"], "rechazado")
         self.assertEqual(ejecucion["mutantes_sobrevivientes"], ["a", "b", "c"])
+
+
+class TestSalidaDePruebas(BaseOrquestador):
+    def test_ac41_guarda_los_ultimos_caracteres_de_la_salida(self):
+        salida = "inicio " + "x" * 20_000 + " final"
+        medido = {"error": None, "pruebas_total": 1, "pruebas_fallidas": 1, "cobertura": 100.0,
+                  "mutantes_total": None, "mutantes_detectados": None, "mutacion": None, "salida": salida}
+        with mock.patch.object(orquestador, "ejecutar_pruebas", side_effect=[medido, medido]):
+            ejecucion = orquestador.ejecutar("doble", orquestador.CON_CONTROLES)
+        self.assertEqual(len(ejecucion["salida_pruebas"]), orquestador.LIMITE_SALIDA)
+        self.assertTrue(ejecucion["salida_pruebas"].endswith(" final"))
 
 
 class TestAvanceYDecision(BaseOrquestador):

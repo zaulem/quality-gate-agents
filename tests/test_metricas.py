@@ -1,7 +1,7 @@
 """Pruebas de las métricas de la comparación (acceptance-criteria.md AC33)."""
 import unittest
 
-from nucleo.metricas import comparar, es_defecto_escapado, resumen_por_modo
+from nucleo.metricas import comparar, es_defecto_escapado, es_rechazo_de_codigo_correcto, resumen_por_modo
 
 
 def ejecucion(modo="con_controles", estado="completada", veredicto="aceptado", ocultas_fallidas=0,
@@ -17,6 +17,13 @@ class TestMetricas(unittest.TestCase):
         self.assertFalse(es_defecto_escapado(ejecucion(veredicto="rechazado", ocultas_fallidas=2)))
         self.assertFalse(es_defecto_escapado(ejecucion(veredicto="revision_humana", ocultas_fallidas=2)))
 
+    def test_ac40_rechazo_de_codigo_correcto(self):
+        self.assertTrue(es_rechazo_de_codigo_correcto(ejecucion(veredicto="rechazado", ocultas_fallidas=0)))
+        self.assertFalse(es_rechazo_de_codigo_correcto(ejecucion(veredicto="rechazado", ocultas_fallidas=3)))
+        self.assertFalse(es_rechazo_de_codigo_correcto(ejecucion(veredicto="aceptado", ocultas_fallidas=0)))
+        # Sin pruebas ocultas no se sabe si el código era correcto.
+        self.assertFalse(es_rechazo_de_codigo_correcto(ejecucion(veredicto="rechazado", ocultas_fallidas=None)))
+
     def test_ac33_resumen_con_controles(self):
         ejecuciones = [
             ejecucion(veredicto="aceptado", ocultas_fallidas=1, duracion=30.0, llamadas=3),
@@ -27,9 +34,14 @@ class TestMetricas(unittest.TestCase):
         resumen = resumen_por_modo(ejecuciones, "con_controles")
         self.assertEqual(resumen["ejecuciones"], 4)
         self.assertEqual(resumen["defectos_escapados"], 1)
+        self.assertEqual(resumen["rechazos_codigo_correcto"], 0)
         self.assertEqual(resumen["revision_humana_porcentaje"], 25.0)
         self.assertEqual(resumen["duracion_promedio"], 40.0)
         self.assertEqual(resumen["llamadas_promedio"], 3.2)
+
+    def test_ac40_resumen_cuenta_los_rechazos_de_codigo_correcto(self):
+        ejecuciones = [ejecucion(veredicto="rechazado", ocultas_fallidas=n) for n in (0, 0, 2)]
+        self.assertEqual(resumen_por_modo(ejecuciones, "con_controles")["rechazos_codigo_correcto"], 2)
 
     def test_ac33_sin_controles_todo_fallo_es_escapado(self):
         ejecuciones = [ejecucion(modo="sin_controles", ocultas_fallidas=n) for n in (0, 1, 3)]

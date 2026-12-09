@@ -91,7 +91,8 @@ Ambos modos usan la misma especificación y el mismo modelo.
 - **Defecto escapado:** código **aceptado** que falla al menos una prueba oculta.
   - Sin controles, todo se acepta, así que todos sus fallos son escapados.
   - Con controles, lo rechazado o enviado a revisión humana no cuenta como escapado, porque el sistema lo detectó.
-- Métricas de la comparación: defectos escapados, tiempo total, número de llamadas al modelo y porcentaje de casos que necesitaron revisión humana.
+- **Rechazo de código correcto:** código **rechazado** que pasa todas las pruebas ocultas. Mide el costo de los controles: lo que bloquean sin necesidad (por ejemplo, cuando falla una prueba mal escrita por el implementador y el código es correcto). Solo puede ocurrir con controles.
+- Métricas de la comparación: defectos escapados, rechazos de código correcto, tiempo total, número de llamadas al modelo y porcentaje de casos que necesitaron revisión humana.
 - **Tiempo total:** desde que se pide la especificación hasta el veredicto. No incluye las pruebas ocultas, que son parte del experimento y no del uso real, ni el tiempo de la revisión humana, cuyo costo se refleja en el porcentaje de revisión humana.
 - **Pruebas ocultas fallidas:** cuentan los fallos y los errores. Si el código no carga o excede el tiempo límite con las pruebas ocultas, todas cuentan como fallidas; el total se obtiene leyendo los nombres de las pruebas, sin ejecutarlas.
 - Una especificación sin pruebas ocultas deja esos datos nulos y no cuenta para los defectos escapados.
@@ -119,3 +120,4 @@ Ambos modos usan la misma especificación y el mismo modelo.
 | 2026-12-08 | RN-10: fallo del planificador o del implementador | Solo estaba definido el fallo del revisor (RN-06) |
 | 2026-12-09 | RN-03: limitación de la trazabilidad por nombre | Documentar qué capas cubren el contenido de las pruebas |
 | 2026-12-09 | RN-05: rechazo seguro. RN-08: qué mide el tiempo total, cómo cuentan las pruebas ocultas y especificaciones sin ellas | Diseño del orquestador: no medir lo que ya no cambia el veredicto, no dejar sin definir el código que no carga |
+| 2026-12-09 | RN-08: rechazo de código correcto | La primera corrida real rechazó código correcto por una prueba mal escrita; la comparación debe mostrar también ese costo |
