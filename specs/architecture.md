@@ -122,6 +122,18 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 - **Limitación conocida:** algunos mutantes son equivalentes (cambian el código pero no el resultado) y ninguna prueba puede detectarlos, lo que baja un poco el puntaje. Por eso los umbrales de `business-rules.md` RN-04 son calibrables.
 - **Efecto:** las pruebas de mutación funcionan en Windows y en el CI sin instalar nada más.
 
+### D6. Interfaz con componentes nativos de Streamlit y tema propio
+- **Fecha:** 2026-12-09
+- **Decisión:** la interfaz usa los componentes nativos de Streamlit y un tema propio en `.streamlit/config.toml`, con paletas `[theme.light]` y `[theme.dark]` inspiradas en tonos verde esmeralda, menta, amarillo y lavanda. Solo se agrega CSS para la banda del encabezado, el switch, el submenú y las insignias del veredicto, y para ocultar la barra superior de Streamlit, así la banda queda arriba del todo.
+- **Motivo:** el tema lo aplica Streamlit a todos sus componentes, incluidas las tablas, que no obedecen al CSS. Repintar la página con CSS propio sería frágil: depende de clases internas que cambian entre versiones.
+- **Estructura:** arriba del todo va una banda con el título, una descripción para el usuario y el switch de tema; debajo, un submenú propio con las páginas (`st.page_link`). Las dos se repiten en todas las páginas. La navegación de Streamlit queda oculta (`st.navigation(position="hidden")`).
+- **Contraste:** el texto principal y los botones cumplen al menos 4.5:1 en los dos modos. El esmeralda de los botones del modo claro es `#15805A` (4.9:1 con texto blanco); el de la referencia, `#1FA971`, da 3.0:1 y queda solo como acento.
+- **Cambio de tema:** un switch con sol y luna alterna entre claro y oscuro. Antes de tocarlo, la página sigue al sistema. Python no puede cambiar el tema (`st.context.theme` es de solo lectura), así que el switch usa JavaScript (`st.html` con `unsafe_allow_javascript`) y llama a la función con que Streamlit cambia su tema, sin recargar la página. Esa función es interna de Streamlit 1.68; si una versión futura la cambia, el switch guarda la preferencia en el navegador (`stActiveTheme-<ruta>-v2`) y recarga la página. Si ambas fallan, la página sigue al sistema. Con `toolbarMode="minimal"`, Streamlit no muestra su propio menú de tema.
+- **Privacidad y alcance de red:** la interfaz solo escucha en `localhost` y no envía estadísticas de uso a Streamlit (`config.toml`).
+- **Ejecución:** corre en la misma sesión; mientras corre, los controles de la página se desactivan y se avisa que no se cambie de página, porque Streamlit interrumpe el script ante una nueva interacción. El avance se muestra con una barra de progreso y la lista de etapas (hechas, en curso y pendientes), sin elementos desplegables.
+- **Pruebas ocultas en pantalla:** no se muestran al terminar una ejecución, porque no influyen en el veredicto. Se ven en el Historial, con una explicación, y en la Comparación, que es donde se usan.
+- **Comparación legible:** la página explica qué se compara, abre con una conclusión en una frase calculada con los datos, muestra una tabla por especificación, lista las corridas problemáticas (defectos escapados y rechazos de código correcto) con acceso a su detalle, y avisa si hay pocas corridas o si están desbalanceadas entre modos.
+
 ### Decisiones registradas en otras specs
 
 | Decisión | Dónde |
@@ -150,7 +162,9 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 ├── agentes/                  # planificador, implementador, revisor, cliente de IA
 ├── nucleo/                   # orquestador, ejecutor de pruebas, mutador,
 │                             # control de calidad, base de datos, métricas
-├── app/                      # interfaz Streamlit
+├── app/                      # interfaz Streamlit: principal.py (entrada),
+│                             # paginas/, detalle de ejecución, estilos
+├── .streamlit/config.toml    # tema claro y oscuro (D6)
 ├── tests/                    # pruebas de la propia herramienta
 └── .github/                  # CI y plantillas de issues y PR
 ```
