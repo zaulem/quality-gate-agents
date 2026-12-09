@@ -1,0 +1,32 @@
+"""Entrada de la interfaz: streamlit run app/principal.py
+
+Encabezado, tema y navegación arriba (architecture.md D6). Cada página vive en app/paginas/.
+"""
+import sys
+from pathlib import Path
+
+# streamlit run agrega la carpeta app/ a la ruta de Python, no la raíz del repositorio.
+RAIZ_REPO = Path(__file__).resolve().parents[1]
+if str(RAIZ_REPO) not in sys.path:
+    sys.path.insert(0, str(RAIZ_REPO))
+
+import streamlit as st  # noqa: E402
+
+from agentes.cliente_llm import MODELO  # noqa: E402
+from app.estilos import aplicar_estilos, encabezado  # noqa: E402
+
+CARPETA_PAGINAS = Path(__file__).resolve().with_name("paginas")
+
+st.set_page_config(page_title="Quality Gate Agents", page_icon="🛡️", layout="wide")
+aplicar_estilos()
+encabezado(
+    "Quality Gate Agents",
+    "Tres agentes de IA generan funciones en Python y un control de calidad sin IA "
+    f"decide si se aceptan, se rechazan o necesitan tu revisión · Modelo: {MODELO}",
+)
+paginas = [
+    st.Page(CARPETA_PAGINAS / "ejecutar.py", title="Ejecutar", icon=":material/play_circle:", default=True),
+    st.Page(CARPETA_PAGINAS / "historial.py", title="Historial", icon=":material/history:"),
+    st.Page(CARPETA_PAGINAS / "comparacion.py", title="Comparación", icon=":material/compare_arrows:"),
+]
+st.navigation(paginas, position="top").run()

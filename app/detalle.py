@@ -1,0 +1,133 @@
+"""Detalle de una ejecución y formulario de revisión humana (RN-07).
+
+Se usa en la página Ejecutar (al terminar) y en el Historial.
+"""
+import streamlit as st
+
+from app.estilos import insignia
+from nucleo import orquestador
+
+MODOS = {"con_controles": "con controles", "sin_controles": "sin controles"}
+RESULTADOS = {"cumple": "✔ cumple", "no_cumple": "✖ no cumple", "no_aplica": "— no aplica"}
+
+
+def titulo(ejecucion):
+    return (f"Ejecución {ejecucion['id']} · {ejecucion['especificacion_id']} · "
+            f"{MODOS[ejecucion['modo']]} · {ejecucion['fecha'].replace('T', ' ')}")
+
+
+def _porcentaje(valor):
+    return "no medida" if valor is None else f"{valor:.1f} %"
+
+
+def _metricas(ejecucion):
+    columnas = st.columns(5)
+    if ejecucion["pruebas_total"] is not None:
+        pasaron = ejecucion["pruebas_total"] - ejecucion["pruebas_fallidas"]
+        columnas[0].metric("Pruebas que pasan", f"{pasaron} de {ejecucion['pruebas_total']}")
+        columnas[1].metric("Cobertura", _porcentaje(ejecucion["cobertura"]))
+        columnas[2].metric("Mutación", _porcentaje(ejecucion["mutacion"]))
+    columnas[3].metric("Llamadas al modelo", ejecucion["llamadas_modelo"])
+    columnas[4].metric("Duración", f"{ejecucion['duracion_segundos']:.1f} s")
+
+
+def _motivos(ejecucion):
+    if ejecucion["estado"] == "error":
+        st.error(f"No se generó código para evaluar: {ejecucion['motivo_error']}")
+        return
+    if ejecucion["modo"] == "sin_controles":
+        st.info("Sin controles: el código se acepta tal cual, sin pruebas ni revisión (RN-08).")
+        return
+    fallidas = [r for r in ejecucion["reglas_evaluadas"] if r["resultado"] == "no_cumple"]
+    if fallidas:
+        st.markdown("**Motivos**")
+        for regla in fallidas:
+            st.markdown(f"- **{regla['regla']}** — {regla['detalle']}")
+    else:
+        st.success("Se cumplen todas las reglas del control de calidad.")
+
+
+def _revisor(respuesta):
+    if respuesta is None:
+        st.info("El revisor no se consultó o no entregó una respuesta válida.")
+        return
+    st.markdown(f"**Opinión del revisor:** {respuesta['veredicto_revisor']}")
+    st.markdown(respuesta["resumen"])
+    st.dataframe(
+        [{"Criterio": c["id"], "Cubierto": "✔" if c["cubierto"] else "✖", "Prueba": c["prueba"] or "—",
+          "Comentario": c["comentario"]} for c in respuesta["criterios"]],
+        hide_index=True,
+    )
+    if respuesta["problemas"]:
+        st.markdown("**Observaciones**")
+        for problema in respuesta["problemas"]:
+            st.markdown(f"- {problema}")
+
+
+def _pestanas(ejecucion):
+    nombres = ["Código", "Pruebas", "Salida de pruebas", "Plan", "Revisor", "Reglas"]
+    codigo, pruebas, salida, plan, revisor, reglas = st.tabs(nombres)
+    with codigo:
+        st.code(ejecucion["codigo"] or "Sin código.", language="python")
+    with pruebas:
+        st.code(ejecucion["pruebas"] or "Sin pruebas.", language="python")
+    with salida:
+        st.code(ejecucion["salida_pruebas"] or "Las pruebas no se ejecutaron en este modo.", language="text")
+    with plan:
+        st.markdown(ejecucion["plan"] or "Sin plan.")
+    with revisor:
+        _revisor(ejecucion["respuesta_revisor"])
+    with reglas:
+        if ejecucion["reglas_evaluadas"]:
+            st.dataframe(
+                [{"Regla": r["regla"], "Resultado": RESULTADOS[r["resultado"]], "Detalle": r["detalle"]}
+                 for r in ejecucion["reglas_evaluadas"]],
+                hide_index=True,
+            )
+        else:
+            st.info("No se evaluaron reglas en esta ejecución.")
+
+
+def _revision_humana(ejecucion):
+    decision = ejecucion["decision_humana"]
+    if decision:
+        texto = "aprobó" if decision["decision"] == "aprobado" else "rechazó"
+        comentario = f": «{decision['comentario']}»" if decision["comentario"] else ""
+        st.success(f"{decision['quien']} lo {texto} el {decision['fecha'].replace('T', ' ')}{comentario}")
+        return
+    st.warning("Esta ejecución espera tu decisión. Revisa el código, las pruebas y los motivos antes de decidir.")
+    with st.form(f"decision_{ejecucion['id']}"):
+        quien = st.text_input("Quién decide")
+        eleccion = st.radio("Decisión", ["Aprobar", "Rechazar"], horizontal=True)
+        comentario = st.text_area("Comentario (opcional)")
+        if st.form_submit_button("Guardar decisión", type="primary"):
+            if not quien.strip():
+                st.error("Escribe quién toma la decisión.")
+                return
+            orquestador.registrar_decision(
+                ejecucion["id"], "aprobado" if eleccion == "Aprobar" else "rechazado",
+                quien.strip(), comentario.strip() or None,
+            )
+            st.rerun()
+
+
+def mostrar(ejecucion):
+    """Dibuja el detalle completo de una ejecución, como la devuelve obtener_ejecucion."""
+    with st.container(border=True):
+        st.subheader(titulo(ejecucion))
+        insignia(ejecucion)
+        _motivos(ejecucion)
+        _metricas(ejecucion)
+        if ejecucion["mutantes_sobrevivientes"]:
+            st.markdown("**Mutantes sobrevivientes** (cambios que ninguna prueba detectó)")
+            for sobreviviente in ejecucion["mutantes_sobrevivientes"]:
+                st.markdown(f"- `{sobreviviente}`")
+        if ejecucion["estado"] == "completada":
+            _pestanas(ejecucion)
+        if ejecucion["ocultas_total"] is not None:
+            st.caption(f"Pruebas ocultas (solo para la comparación, nunca se usan en el veredicto): "
+                       f"{ejecucion['ocultas_fallidas']} fallidas de {ejecucion['ocultas_total']}")
+        if ejecucion["veredicto"] == "revision_humana":
+            st.divider()
+            st.markdown("### Revisión humana")
+            _revision_humana(ejecucion)

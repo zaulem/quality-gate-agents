@@ -1,0 +1,54 @@
+# Tema de la interfaz (architecture.md D6). Claro, oscuro o automático se elige
+# en el menú de Streamlit; cada modo usa su paleta.
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+# Solo en este equipo: la herramienta no tiene usuarios ni inicio de sesión.
+address = "localhost"
+
+[browser]
+# No enviar estadísticas de uso a Streamlit.
+gatherUsageStats = false
+
+[theme]
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#15805A"
+backgroundColor = "#F4FBF7"
+secondaryBackgroundColor = "#E3F5EC"
+textColor = "#0B3D2E"
+linkColor = "#15805A"
+borderColor = "#C9E8D8"
+dataframeBorderColor = "#C9E8D8"
+dataframeHeaderBackgroundColor = "#E3F5EC"
+greenColor = "#15805A"
+yellowColor = "#F5B82E"
+redColor = "#C0392B"
+violetColor = "#8B7FE0"
+blueColor = "#6C5FD3"
+blueBackgroundColor = "#EEEBFD"
+blueTextColor = "#4338A8"
+codeBackgroundColor = "#EAF7F0"
+
+[theme.dark]
+primaryColor = "#15805A"
+backgroundColor = "#0F1F1A"
+secondaryBackgroundColor = "#17302A"
+textColor = "#E6F4EE"
+linkColor = "#2BC48A"
+borderColor = "#24463C"
+dataframeBorderColor = "#24463C"
+dataframeHeaderBackgroundColor = "#17302A"
+greenColor = "#2BC48A"
+yellowColor = "#F5B82E"
+redColor = "#E5675A"
+violetColor = "#B9B0F0"
+blueColor = "#B9B0F0"
+blueBackgroundColor = "#24223F"
+blueTextColor = "#D4CEFA"
+codeBackgroundColor = "#132822"
