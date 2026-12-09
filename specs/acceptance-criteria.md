@@ -24,6 +24,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | AC10 | Con todo aprobado y el revisor en `cumple`, el veredicto es `aceptado` | RN-05 |
 | AC11 | Si aplican a la vez un rechazo y una revisión humana, gana el rechazo | RN-05 (orden) |
 | AC12 | El veredicto incluye la lista de reglas evaluadas con su resultado | RN-05 |
+| AC35 | `rechazo_seguro` detecta las condiciones 1 a 5; con un rechazo seguro, las reglas 9, 10 y 11 dicen "no aplica" en vez de un motivo falso | RN-05 (rechazo seguro) |
 
 ## Revisor — `tests/test_revisor.py`
 
@@ -66,6 +67,11 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | AC27 | Si falla el planificador o el implementador, guarda estado `error` con el motivo, sin veredicto ni pruebas ocultas | RN-10 |
 | AC28 | Las pruebas ocultas se ejecutan tras cada ejecución completada y nunca aparecen en lo que se envía a los agentes | RN-03 |
 | AC29 | Registra la decisión humana solo en ejecuciones con `revision_humana` | RN-07 |
+| AC36 | Con un rechazo seguro tras las pruebas no ejecuta la mutación ni el revisor; tras la mutación no consulta al revisor | RN-05 (rechazo seguro) |
+| AC37 | Si el código no carga con las pruebas ocultas, todas cuentan como fallidas | RN-08 |
+| AC38 | Los dos modos llaman al planificador y al implementador con los mismos argumentos | RN-08 |
+| AC39 | Informa cada etapa con `al_avanzar` y guarda los mutantes sobrevivientes | `api.md` §7, `data-model.md` |
+| AC41 | Guarda la salida de las pruebas del implementador, limitada a los últimos 10 000 caracteres | `data-model.md` |
 
 ## Servidor MCP — `tests/test_mcp.py`
 
@@ -85,6 +91,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | ID | Criterio | Regla |
 |---|---|---|
 | AC33 | Cuenta defectos escapados según RN-08 y excluye las ejecuciones con error | RN-08, RN-10 |
+| AC40 | Cuenta los rechazos de código correcto según RN-08 | RN-08 |
 
 ## Proyecto — `tests/test_estructura.py`
 

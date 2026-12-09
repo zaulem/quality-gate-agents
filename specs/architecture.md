@@ -44,7 +44,7 @@ Las decisiones de la sección 5 no agregan ni quitan componentes del diagrama, a
 9. El orquestador guarda la ejecución en la base de datos.
 10. El sitio muestra el resultado; si el veredicto es "revisión humana", el desarrollador aprueba o rechaza.
 
-En el modo "sin controles" de la comparación se omiten los pasos 6 a 8 (ver `business-rules.md` RN-08).
+En el modo "sin controles" de la comparación se omiten los pasos 6 a 8 (ver `business-rules.md` RN-08). Con controles, si ya hay un rechazo seguro se omiten la mutación o el revisor (RN-05). Antes del paso 9, en los dos modos, el orquestador ejecuta las pruebas ocultas en el entorno aislado (RN-08).
 
 ## 4. Herramientas
 
@@ -118,6 +118,7 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
   2. Ejecuta las pruebas del implementador contra cada mutante, en el sandbox y con tiempo límite.
   3. Un mutante es **detectado** si alguna prueba falla o si se agota el tiempo.
   4. Puntaje de mutación = mutantes detectados / mutantes generados × 100.
+- **Carpeta nueva por ejecución:** cada mutante se ejecuta en una subcarpeta nueva del sandbox, que se borra al terminar. Así Python nunca reutiliza un `.pyc` de un mutante anterior (dos mutantes pueden tener el mismo tamaño y la misma fecha de modificación) y dos ejecuciones simultáneas no se pisan.
 - **Limitación conocida:** algunos mutantes son equivalentes (cambian el código pero no el resultado) y ninguna prueba puede detectarlos, lo que baja un poco el puntaje. Por eso los umbrales de `business-rules.md` RN-04 son calibrables.
 - **Efecto:** las pruebas de mutación funcionan en Windows y en el CI sin instalar nada más.
 
