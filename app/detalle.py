@@ -9,6 +9,8 @@ from nucleo import orquestador
 
 MODOS = {"con_controles": "con controles", "sin_controles": "sin controles"}
 RESULTADOS = {"cumple": "✔ cumple", "no_cumple": "✖ no cumple", "no_aplica": "— no aplica"}
+AYUDA_CONSULTAS = ("Cuántas veces se le pidió una respuesta a la IA: planificador, implementador y, con "
+                   "controles, revisor. Es la medida de costo de la ejecución.")
 
 
 def titulo(ejecucion):
@@ -27,7 +29,7 @@ def _metricas(ejecucion):
         columnas[0].metric("Pruebas que pasan", f"{pasaron} de {ejecucion['pruebas_total']}")
         columnas[1].metric("Cobertura", _porcentaje(ejecucion["cobertura"]))
         columnas[2].metric("Mutación", _porcentaje(ejecucion["mutacion"]))
-    columnas[3].metric("Llamadas al modelo", ejecucion["llamadas_modelo"])
+    columnas[3].metric("Consultas a la IA", ejecucion["llamadas_modelo"], help=AYUDA_CONSULTAS)
     columnas[4].metric("Duración", f"{ejecucion['duracion_segundos']:.1f} s")
 
 
@@ -111,8 +113,26 @@ def _revision_humana(ejecucion):
             st.rerun()
 
 
-def mostrar(ejecucion):
-    """Dibuja el detalle completo de una ejecución, como la devuelve obtener_ejecucion."""
+def _ocultas(ejecucion):
+    """Pruebas ocultas: la vara de medir de la comparación (RN-03), nunca del veredicto."""
+    fallidas, total = ejecucion["ocultas_fallidas"], ejecucion["ocultas_total"]
+    texto = (f"**Pruebas ocultas: {total - fallidas} de {total} pasan.** Son pruebas escritas aparte que "
+             "ningún agente ve. No cambian el veredicto: sirven para saber, en la Comparación, si el código "
+             "aceptado era de verdad correcto.")
+    if fallidas and ejecucion["veredicto"] == "aceptado":
+        st.warning(texto + " Este código se aceptó pero falla alguna: es un **defecto escapado**.")
+    elif not fallidas and ejecucion["veredicto"] == "rechazado":
+        st.info(texto + " Este código se rechazó pero las pasa todas: es un **rechazo de código correcto**.")
+    else:
+        st.info(texto)
+
+
+def mostrar(ejecucion, con_ocultas=False):
+    """Dibuja el detalle completo de una ejecución, como la devuelve obtener_ejecucion.
+
+    Las pruebas ocultas solo se muestran donde se pide (Historial), porque no influyen
+    en el veredicto (architecture.md D6).
+    """
     with st.container(border=True):
         st.subheader(titulo(ejecucion))
         insignia(ejecucion)
@@ -124,9 +144,8 @@ def mostrar(ejecucion):
                 st.markdown(f"- `{sobreviviente}`")
         if ejecucion["estado"] == "completada":
             _pestanas(ejecucion)
-        if ejecucion["ocultas_total"] is not None:
-            st.caption(f"Pruebas ocultas (solo para la comparación, nunca se usan en el veredicto): "
-                       f"{ejecucion['ocultas_fallidas']} fallidas de {ejecucion['ocultas_total']}")
+        if con_ocultas and ejecucion["ocultas_total"] is not None:
+            _ocultas(ejecucion)
         if ejecucion["veredicto"] == "revision_humana":
             st.divider()
             st.markdown("### Revisión humana")

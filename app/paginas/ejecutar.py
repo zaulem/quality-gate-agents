@@ -4,45 +4,94 @@ import streamlit as st
 from app import catalogo, detalle
 from nucleo import base_datos, orquestador
 
+# Etapas de cada modo y el comienzo de los mensajes del orquestador que las abren.
+ETAPAS = {
+    "con_controles": [
+        ("Especificación", ("Obteniendo la especificación",)),
+        ("Planificador", ("Planificador",)),
+        ("Implementador", ("Implementador",)),
+        ("Pruebas y cobertura", ("Ejecutando las pruebas",)),
+        ("Pruebas de mutación", ("Preparando las pruebas de mutación", "Pruebas de mutación")),
+        ("Revisor", ("Revisor",)),
+        ("Control de calidad", ("Control de calidad",)),
+        ("Medición para la comparación", ("Pruebas ocultas",)),
+        ("Guardado", ("Guardando",)),
+    ],
+    "sin_controles": [
+        ("Especificación", ("Obteniendo la especificación",)),
+        ("Planificador", ("Planificador",)),
+        ("Implementador", ("Implementador",)),
+        ("Medición para la comparación", ("Pruebas ocultas",)),
+        ("Guardado", ("Guardando",)),
+    ],
+}
+ICONOS = {"pendiente": "○", "en_curso": "⏳", "hecha": "✅", "omitida": "⏭️", "fallida": "❌"}
+NOTAS = {"omitida": " — no hizo falta: ya había motivo de rechazo", "fallida": " — falló"}
+
 ESTADO = st.session_state
 ESTADO.setdefault("ejecutando", False)
-ESTADO.setdefault("avance", [])
 ocupado = ESTADO.ejecutando
 
 
 def _iniciar():
     ESTADO.ejecutando = True
-    ESTADO.avance = []
+    ESTADO.pop("etapas", None)
     ESTADO.pop("ultima_ejecucion", None)
 
 
+def _lista(etapas):
+    return "  \n".join(f"{ICONOS[estado]} {nombre}{NOTAS.get(estado, '')}" for nombre, estado in etapas)
+
+
+def _marcar_fallida(etapas):
+    """La etapa en curso falló; si aún no empezaba ninguna, falló la primera pendiente."""
+    for estado in ("en_curso", "pendiente"):
+        for etapa in etapas:
+            if etapa[1] == estado:
+                etapa[1] = "fallida"
+                return
+
+
+def _etapa_de(texto, modo):
+    for indice, (_, comienzos) in enumerate(ETAPAS[modo]):
+        if texto.startswith(comienzos):
+            return indice
+    return None
+
+
 def _correr(especificacion_id, modo):
-    """Ejecuta el flujo mostrando la etapa en curso; guarda el avance para después del rerun."""
-    with st.status("Iniciando la ejecución…", expanded=True) as caja:
-        linea_mutacion = None
+    """Ejecuta el flujo mostrando una barra de progreso y la lista de etapas."""
+    etapas = [[nombre, "pendiente"] for nombre, _ in ETAPAS[modo]]
+    ESTADO.etapas = etapas
+    lugar = st.empty()
 
-        def al_avanzar(texto):
-            nonlocal linea_mutacion
-            if texto.startswith("Pruebas de mutación:"):
-                # Una sola línea que se actualiza, en vez de una por mutante.
-                if linea_mutacion is None:
-                    linea_mutacion = st.empty()
-                    ESTADO.avance.append(texto)
-                ESTADO.avance[-1] = texto
-                linea_mutacion.markdown(f"🧬 {texto}")
-            else:
-                ESTADO.avance.append(texto)
-                st.markdown(f"• {texto}")
-            caja.update(label=texto)
+    def dibujar(texto):
+        terminadas = sum(estado in ("hecha", "omitida") for _, estado in etapas)
+        with lugar.container(border=True):
+            st.progress(terminadas / len(etapas), text=texto)
+            st.markdown(_lista(etapas))
 
-        try:
-            ejecucion = orquestador.ejecutar(especificacion_id, modo, al_avanzar=al_avanzar)
-        except Exception as error:  # el error se muestra en la página en vez de romperla
-            caja.update(label="La ejecución no pudo completarse", state="error")
-            ESTADO.error = str(error)
-            return
-        caja.update(label="Ejecución terminada", state="complete", expanded=False)
-        ESTADO.ultima_ejecucion = ejecucion["id"]
+    def al_avanzar(texto):
+        if texto.startswith("La ejecución terminó con error"):
+            _marcar_fallida(etapas)
+        indice = _etapa_de(texto, modo)
+        if indice is not None and etapas[indice][1] == "pendiente":
+            for anterior in etapas[:indice]:
+                anterior[1] = {"pendiente": "omitida", "en_curso": "hecha"}.get(anterior[1], anterior[1])
+            etapas[indice][1] = "en_curso"
+        dibujar(texto)
+
+    dibujar("Iniciando la ejecución…")
+    try:
+        ejecucion = orquestador.ejecutar(especificacion_id, modo, al_avanzar=al_avanzar)
+    except Exception as error:  # el error se muestra en la página en vez de romperla
+        _marcar_fallida(etapas)
+        ESTADO.error = str(error)
+        return
+    for etapa in etapas:
+        if etapa[1] == "en_curso":
+            etapa[1] = "hecha"
+    ESTADO.ultima_ejecucion = ejecucion["id"]
 
 
 st.header("Ejecutar")
@@ -65,11 +114,11 @@ with st.expander("Ver la especificación"):
     for criterio in especificacion["criterios"]:
         st.markdown(f"- **{criterio['id']}** — {criterio['descripcion']}")
 
-modo = st.radio(
-    "Modo", list(detalle.MODOS), key="modo", format_func=detalle.MODOS.get, horizontal=True, disabled=ocupado,
-    help="Sin controles, el código se acepta tal cual. Con controles, pasa por pruebas, cobertura, "
-         "mutación, revisor y control de calidad. Los dos modos se comparan en la página Comparación.",
-)
+modo = st.radio("Modo", list(detalle.MODOS), key="modo", format_func=detalle.MODOS.get, horizontal=True,
+                disabled=ocupado)
+st.caption("**Con controles:** el código pasa por pruebas, cobertura, mutación, revisor y reglas antes de "
+           "aceptarse. **Sin controles:** se acepta tal cual, como cuando se copia lo que responde la IA. "
+           "Ejecutar los dos modos permite medir en la página Comparación si los controles valen lo que cuestan.")
 st.button("Ejecutar", type="primary", icon=":material/play_arrow:", disabled=ocupado, on_click=_iniciar)
 
 if ocupado:
@@ -83,9 +132,8 @@ if ocupado:
 
 if "error" in ESTADO:
     st.error(f"La ejecución no pudo completarse: {ESTADO.pop('error')}")
-if ESTADO.avance:
-    with st.status("Ejecución terminada", state="complete"):
-        for texto in ESTADO.avance:
-            st.markdown(f"• {texto}")
+if "etapas" in ESTADO:
+    with st.container(border=True):
+        st.markdown(_lista(ESTADO.etapas))
 if "ultima_ejecucion" in ESTADO:
     detalle.mostrar(base_datos.obtener_ejecucion(ESTADO.ultima_ejecucion))

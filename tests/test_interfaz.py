@@ -1,4 +1,4 @@
-"""Pruebas de la interfaz (acceptance-criteria.md AC42 a AC46).
+"""Pruebas de la interfaz (acceptance-criteria.md AC42 a AC48).
 
 Usan AppTest de Streamlit, sin navegador. El orquestador y el servidor MCP se
 simulan y la base de datos es temporal; lo visual se verifica a mano.
@@ -84,9 +84,10 @@ class TestPaginas(BaseInterfaz):
 class TestEjecutar(BaseInterfaz):
     def test_ac43_llama_al_orquestador_y_muestra_el_resultado(self):
         def ejecutar_simulado(especificacion_id, modo, al_avanzar):
-            al_avanzar("Planificador: preparando el plan…")
-            al_avanzar("Pruebas de mutación: 1 de 2")
-            al_avanzar("Pruebas de mutación: 2 de 2")
+            for texto in ("Obteniendo la especificación del servidor MCP…", "Planificador: preparando el plan…",
+                          "Implementador: escribiendo el código y las pruebas…",
+                          "Pruebas ocultas: midiendo el resultado para la comparación…", "Guardando la ejecución…"):
+                al_avanzar(texto)
             return base_datos.obtener_ejecucion(ejecucion(modo=modo))
 
         with mock.patch.object(orquestador, "ejecutar", side_effect=ejecutar_simulado) as simulado:
@@ -98,9 +99,28 @@ class TestEjecutar(BaseInterfaz):
         simulado.assert_called_once()
         self.assertEqual(simulado.call_args.args, ("doble", "sin_controles"))
         self.assertIn("Ejecución 1 · doble · sin controles", app.subheader[0].value)
-        # La mutación ocupa una sola línea en el avance, con el último valor.
-        self.assertEqual(app.session_state["avance"],
-                         ["Planificador: preparando el plan…", "Pruebas de mutación: 2 de 2"])
+        self.assertEqual([estado for _, estado in app.session_state["etapas"]], ["hecha"] * 5)
+        # Las pruebas ocultas no se muestran al terminar: no influyen en el veredicto.
+        self.assertFalse(any("Pruebas ocultas" in i.value for i in app.info))
+
+    def test_ac43_las_etapas_que_no_hicieron_falta_se_marcan_omitidas(self):
+        def ejecutar_simulado(especificacion_id, modo, al_avanzar):
+            # Rechazo seguro: no hay mutación ni revisor (RN-05).
+            for texto in ("Obteniendo la especificación del servidor MCP…", "Planificador: preparando el plan…",
+                          "Implementador: escribiendo el código y las pruebas…",
+                          "Ejecutando las pruebas y midiendo la cobertura…",
+                          "Control de calidad: aplicando las reglas…",
+                          "Pruebas ocultas: midiendo el resultado para la comparación…", "Guardando la ejecución…"):
+                al_avanzar(texto)
+            return base_datos.obtener_ejecucion(ejecucion(veredicto="rechazado"))
+
+        with mock.patch.object(orquestador, "ejecutar", side_effect=ejecutar_simulado):
+            app = self.pagina("ejecutar")
+            app.button[0].click().run()
+        self.sin_errores(app)
+        estados = dict(app.session_state["etapas"])
+        self.assertEqual((estados["Pruebas de mutación"], estados["Revisor"]), ("omitida", "omitida"))
+        self.assertEqual(estados["Control de calidad"], "hecha")
 
     def test_ac43_un_error_se_muestra_sin_romper_la_pagina(self):
         with mock.patch.object(orquestador, "ejecutar", side_effect=RuntimeError("MCP caído")):
@@ -109,6 +129,7 @@ class TestEjecutar(BaseInterfaz):
         self.sin_errores(app)
         self.assertTrue(any("MCP caído" in e.value for e in app.error))
         self.assertFalse(app.session_state["ejecutando"])
+        self.assertEqual(app.session_state["etapas"][0][1], "fallida")
 
 
 class TestHistorial(BaseInterfaz):
@@ -152,13 +173,77 @@ class TestComparacion(BaseInterfaz):
         ejecucion(modo="sin_controles", ocultas_fallidas=1)
         app = self.pagina("comparacion")
         self.sin_errores(app)
-        self.assertEqual([s.value for s in app.subheader], ["Con controles", "Sin controles"])
+        self.assertEqual([s.value for s in app.subheader][:2], ["Con controles", "Sin controles"])
         valores = {}
         for metrica in app.metric:
             valores.setdefault(metrica.label, []).append(metrica.value)
         self.assertEqual(valores["Rechazos de código correcto"], ["1", "0"])
         self.assertEqual(valores["Defectos escapados"], ["0", "1"])
         self.assertEqual(len(app.warning), 1)  # pocas corridas
+
+    def test_ac48_conclusion_tabla_y_ejecuciones_a_revisar(self):
+        for _ in range(3):
+            ejecucion(llamadas_modelo=3, duracion_segundos=50.0)
+            ejecucion(modo="sin_controles", llamadas_modelo=2, duracion_segundos=40.0)
+        escapado = ejecucion(modo="sin_controles", ocultas_fallidas=1, llamadas_modelo=2, duracion_segundos=40.0)
+        app = self.pagina("comparacion")
+        self.sin_errores(app)
+        conclusion = app.success[0].value
+        self.assertIn("defectos escapados: **1** sin controles y **0** con controles", conclusion)
+        self.assertIn("rechazaron **0** códigos correctos", conclusion)
+        self.assertIn("**+25 %** de tiempo y **+50 %** de consultas", conclusion)
+        tabla = app.dataframe[0].value
+        self.assertEqual(list(tabla["Ejecuciones"]), [3, 4])
+        # 3 frente a 4 corridas: desbalanceadas, pero no pocas.
+        self.assertEqual(len(app.warning), 1)
+        self.assertIn("desbalanceadas", app.warning[0].value)
+        self.assertTrue(any(f"Ejecución {escapado} · doble" in m.value for m in app.markdown))
+        self.assertEqual(app.button[0].key, f"ver_{escapado}")
+
+    def test_ac48_sin_los_dos_modos_no_hay_conclusion(self):
+        ejecucion()
+        app = self.pagina("comparacion")
+        self.sin_errores(app)
+        self.assertEqual(len(app.success), 0)
+        self.assertTrue(any("dos modos" in i.value for i in app.info))
+
+
+class TestHistorialFiltros(BaseInterfaz):
+    def test_ac47_filtra_por_especificacion_modo_y_resultado(self):
+        ejecucion()
+        ejecucion(modo="sin_controles")
+        ejecucion(especificacion_id="otra", veredicto="rechazado")
+        app = self.pagina("historial")
+        self.assertEqual(len(app.dataframe[0].value), 3)
+        app.selectbox(key="filtro_modo").set_value("sin_controles").run()
+        self.assertEqual(len(app.dataframe[0].value), 1)
+        app.selectbox(key="filtro_modo").set_value("Todas").run()
+        app.selectbox(key="filtro_especificacion").set_value("otra").run()
+        app.selectbox(key="filtro_resultado").set_value("rechazado").run()
+        self.sin_errores(app)
+        self.assertEqual(list(app.dataframe[0].value["Especificación"]), ["otra"])
+        app.selectbox(key="filtro_resultado").set_value("aceptado").run()
+        self.assertTrue(any("Ninguna ejecución" in i.value for i in app.info))
+
+    def test_ac47_explica_las_pruebas_ocultas_en_el_detalle(self):
+        ejecucion(ocultas_fallidas=1)
+        app = self.pagina("historial")
+        self.sin_errores(app)
+        aviso = app.warning[0].value
+        self.assertIn("Pruebas ocultas: 1 de 2 pasan", aviso)
+        self.assertIn("defecto escapado", aviso)
+
+
+    def test_ac48_ver_detalle_lleva_a_la_ejecucion_en_el_historial(self):
+        ejecucion()
+        elegida = ejecucion(especificacion_id="otra")
+        app = AppTest.from_file(str(PAGINAS / "historial.py"), default_timeout=TIEMPO)
+        app.session_state["filtro_especificacion"] = "doble"  # un filtro que la ocultaría
+        app.session_state["ir_a_ejecucion"] = elegida  # lo que deja el botón de la Comparación
+        app.run()
+        self.sin_errores(app)
+        self.assertIn(f"Ejecución {elegida} · otra", app.subheader[0].value)
+        self.assertEqual(len(app.dataframe[0].value), 2)
 
 
 if __name__ == "__main__":
