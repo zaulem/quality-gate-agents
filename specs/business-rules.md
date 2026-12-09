@@ -22,6 +22,7 @@ El flujo es lineal: especificación → plan → implementación → ejecución 
 - Mutación: porcentaje de mutantes detectados (alguna prueba en rojo o tiempo agotado) sobre el total de mutantes generados (ver `architecture.md` D5).
 - Si el código generado no tiene operadores que mutar (0 mutantes), la mutación es **no medible**: se guarda como nulo, no como 0% ni como 100%, porque cualquiera de esos valores sería un dato inventado.
 - **Criterio con prueba asociada:** el implementador nombra cada prueba con el `id` del criterio que verifica, en minúsculas y seguido de un guion bajo (por ejemplo, `test_ac01_mayor`). Un criterio está cubierto si existe al menos una prueba cuyo nombre empiece por `test_<id>_`. Se comprueba leyendo los nombres de las pruebas, no con la opinión del revisor.
+  - **Limitación conocida:** esta regla revisa la trazabilidad **por nombre**; una prueba podría llamarse `test_ac03_...` sin verificar de verdad el AC03. El contenido lo cubren otras tres capas: el revisor (su skill le pide comprobar que la prueba verifique el criterio), la mutación (mide si las pruebas detectan errores) y las pruebas ocultas (confirman el resultado al final).
 
 ## RN-04. Umbrales iniciales
 
@@ -107,3 +108,4 @@ Ambos modos usan la misma especificación y el mismo modelo.
 | 2026-12-06 | Versión inicial | Definición previa a la implementación |
 | 2026-12-08 | RN-03: convención `test_<id>_` para asociar pruebas y criterios; mutante detectado también por tiempo agotado; mutación no medible con 0 mutantes. RN-05: condición 11 | La condición 8 dependía solo del revisor (IA) y no era determinista; el caso de 0 mutantes no estaba definido; el tiempo agotado ya contaba como detectado en `architecture.md` D5 |
 | 2026-12-08 | RN-10: fallo del planificador o del implementador | Solo estaba definido el fallo del revisor (RN-06) |
+| 2026-12-09 | RN-03: limitación de la trazabilidad por nombre | Documentar qué capas cubren el contenido de las pruebas |
