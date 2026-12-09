@@ -55,6 +55,12 @@ Las reglas se evalúan en este orden; la primera que aplica define el resultado.
 
 Si la mutación es no medible, las condiciones 5 y 7 no aplican: un valor nulo no se compara como si fuera 0.
 
+**Rechazo seguro.** Las condiciones 1 a 5 solo usan mediciones y, si una aplica, nada de lo que se mida después puede cambiar el veredicto. Para no gastar tiempo ni llamadas al modelo, el orquestador:
+- no ejecuta la mutación si ya aplica alguna de las condiciones 1 a 4;
+- no consulta al revisor si ya aplica alguna de las condiciones 1 a 5.
+
+Lo que no se midió queda nulo, y las condiciones que dependen de ello figuran como "no aplica", sin motivos falsos: la 9 y la 10 indican que no se consultó al revisor y la 11, que la mutación no se midió por el rechazo.
+
 **Aceptar** si no aplica ninguna de las anteriores: todas las pruebas pasan, cobertura ≥ 85%, mutación ≥ 70%, todos los criterios cubiertos y el revisor dice `cumple`.
 
 Cada veredicto guarda la lista de reglas que se cumplieron o fallaron, para mostrar los motivos en la interfaz.
@@ -86,6 +92,9 @@ Ambos modos usan la misma especificación y el mismo modelo.
   - Sin controles, todo se acepta, así que todos sus fallos son escapados.
   - Con controles, lo rechazado o enviado a revisión humana no cuenta como escapado, porque el sistema lo detectó.
 - Métricas de la comparación: defectos escapados, tiempo total, número de llamadas al modelo y porcentaje de casos que necesitaron revisión humana.
+- **Tiempo total:** desde que se pide la especificación hasta el veredicto. No incluye las pruebas ocultas, que son parte del experimento y no del uso real, ni el tiempo de la revisión humana, cuyo costo se refleja en el porcentaje de revisión humana.
+- **Pruebas ocultas fallidas:** cuentan los fallos y los errores. Si el código no carga o excede el tiempo límite con las pruebas ocultas, todas cuentan como fallidas; el total se obtiene leyendo los nombres de las pruebas, sin ejecutarlas.
+- Una especificación sin pruebas ocultas deja esos datos nulos y no cuenta para los defectos escapados.
 
 ## RN-09. Seguridad de la ejecución
 
@@ -109,3 +118,4 @@ Ambos modos usan la misma especificación y el mismo modelo.
 | 2026-12-08 | RN-03: convención `test_<id>_` para asociar pruebas y criterios; mutante detectado también por tiempo agotado; mutación no medible con 0 mutantes. RN-05: condición 11 | La condición 8 dependía solo del revisor (IA) y no era determinista; el caso de 0 mutantes no estaba definido; el tiempo agotado ya contaba como detectado en `architecture.md` D5 |
 | 2026-12-08 | RN-10: fallo del planificador o del implementador | Solo estaba definido el fallo del revisor (RN-06) |
 | 2026-12-09 | RN-03: limitación de la trazabilidad por nombre | Documentar qué capas cubren el contenido de las pruebas |
+| 2026-12-09 | RN-05: rechazo seguro. RN-08: qué mide el tiempo total, cómo cuentan las pruebas ocultas y especificaciones sin ellas | Diseño del orquestador: no medir lo que ya no cambia el veredicto, no dejar sin definir el código que no carga |

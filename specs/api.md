@@ -114,19 +114,32 @@ Se pide con `--json-schema`, así que llega validado. El orquestador, no el agen
 |---|---|
 | Código del módulo + archivo de pruebas | `pruebas_total`, `pruebas_fallidas`, `cobertura` (%), `mutantes_total`, `mutantes_detectados`, `mutacion` (% o nulo si `mutantes_total` es 0, RN-03), `error` (`None`, `"carga"` si el código no se pudo cargar o `"tiempo"` si se excedió el tiempo límite), `salida` (texto de la ejecución, con el detalle del error) |
 
+`pruebas_fallidas` cuenta las pruebas con fallos (una aserción no se cumple) y con errores (una excepción inesperada). Varios `subTest` fallidos dentro de una prueba cuentan como una.
+
+Cada ejecución usa una subcarpeta nueva del sandbox, que se borra al terminar (`architecture.md` D5).
+
 ## 6. Control de calidad
 
 | Recibe | Devuelve |
 |---|---|
-| Especificación + mediciones del ejecutor + respuesta del revisor (o su fallo) | `veredicto` (`aceptado`, `rechazado`, `revision_humana`) + lista de reglas evaluadas con su resultado (`RN-05.x`: cumple / no cumple) |
+| Especificación + mediciones del ejecutor + respuesta del revisor (o su fallo) | `veredicto` (`aceptado`, `rechazado`, `revision_humana`) + lista de reglas evaluadas con su resultado (`RN-05.x`: cumple / no cumple / no aplica) |
+
+`rechazo_seguro(mediciones) -> bool` indica si ya aplica alguna de las condiciones 1 a 5 de RN-05; el orquestador la usa para saltar la mutación o el revisor.
 
 ## 7. Orquestador
 
+`nucleo/orquestador.py`. Una sola función para los dos modos, así la única diferencia entre ellos son los controles (RN-08).
+
 | Función | Recibe | Devuelve |
 |---|---|---|
-| Ejecutar con controles | `id` de especificación | Resultado completo de la ejecución, guardado en la base de datos |
-| Ejecutar sin controles | `id` de especificación | Código generado, aceptado tal cual, guardado en la base de datos |
-| Registrar decisión humana | `id` de ejecución + `aprobado` / `rechazado` | Ejecución actualizada |
+| `ejecutar(especificacion_id, modo, al_avanzar=None)` | `id` de especificación, `modo` (`con_controles` o `sin_controles`) y, opcional, una función de avance | La ejecución guardada en la base de datos (como la devuelve `obtener_ejecucion`) |
+| `registrar_decision(ejecucion_id, decision, quien, comentario=None)` | `id` de ejecución, `aprobado` / `rechazado`, nombre de quien decide | La ejecución actualizada (RN-07) |
+
+- **`al_avanzar(texto)`:** se llama al empezar cada etapa con un texto para la persona usuaria (por ejemplo, "Planificador: preparando el plan…" o "Pruebas de mutación: 4 de 11"). El orquestador no sabe quién lo muestra: la interfaz o la consola.
+- **Rechazo seguro:** con controles, si `rechazo_seguro` ya es verdadero tras ejecutar las pruebas, no se ejecuta la mutación; si lo es tras la mutación, no se consulta al revisor (RN-05).
+- **`llamadas_modelo`:** planificador + implementador + llamadas del revisor, reintento incluido.
+- Si la especificación no se puede obtener del servidor MCP, el error llega a quien llamó y no se guarda ninguna ejecución: no se generó nada que medir.
+- Uso por consola, para probar sin la interfaz: `python -m nucleo.orquestador <id> [--sin-controles]`.
 
 Después de cada ejecución, en ambos modos, el orquestador corre las pruebas ocultas y guarda cuántas fallaron.
 
