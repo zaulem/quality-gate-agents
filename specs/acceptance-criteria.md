@@ -99,6 +99,18 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 |---|---|---|
 | AC34 | Existen los documentos y specs obligatorios | `docs/03` |
 
+## Interfaz — `tests/test_interfaz.py`
+
+Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el servidor MCP simulados y una base de datos temporal.
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC42 | Cada página carga sin errores | `architecture.md` §2 |
+| AC43 | La página Ejecutar llama al orquestador con la especificación y el modo elegidos y muestra el resultado | `architecture.md` §3 |
+| AC44 | El historial lista las ejecuciones guardadas y muestra el detalle de la elegida | RN-07 |
+| AC45 | El formulario de revisión humana solo aparece en ejecuciones `revision_humana` sin decisión, y guarda la decisión | RN-07 |
+| AC46 | La comparación muestra los dos modos con sus métricas | RN-08 |
+
 ## Verificación manual
 
-La interfaz en Streamlit se verifica a mano en la demo: elegir especificación, ejecutar, ver resultado y aprobar o rechazar una revisión humana. No tiene prueba automatizada.
+Lo visual se verifica a mano en el navegador: el avance de cada etapa en vivo, el aspecto en modo claro y oscuro, y el flujo completo con Claude (elegir especificación, ejecutar, ver el resultado y aprobar o rechazar una revisión humana).

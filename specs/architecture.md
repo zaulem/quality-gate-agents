@@ -122,6 +122,14 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 - **Limitación conocida:** algunos mutantes son equivalentes (cambian el código pero no el resultado) y ninguna prueba puede detectarlos, lo que baja un poco el puntaje. Por eso los umbrales de `business-rules.md` RN-04 son calibrables.
 - **Efecto:** las pruebas de mutación funcionan en Windows y en el CI sin instalar nada más.
 
+### D6. Interfaz con componentes nativos de Streamlit y tema propio
+- **Fecha:** 2026-12-09
+- **Decisión:** la interfaz usa los componentes nativos de Streamlit, con la navegación arriba (`st.navigation(position="top")`) y un tema propio en `.streamlit/config.toml`, con paletas `[theme.light]` y `[theme.dark]` inspiradas en tonos verde esmeralda, menta, amarillo y lavanda. Solo se agrega CSS para el encabezado y las insignias del veredicto, usando los colores del tema.
+- **Motivo:** el tema lo aplica Streamlit a todos sus componentes, incluidas las tablas, que no obedecen al CSS. Repintar la página con CSS propio sería frágil: depende de clases internas que cambian entre versiones.
+- **Contraste:** el texto principal y los botones cumplen al menos 4.5:1 en los dos modos. El esmeralda de los botones del modo claro es `#15805A` (4.9:1 con texto blanco); el de la referencia, `#1FA971`, da 3.0:1 y queda solo como acento.
+- **Cambio de tema:** claro, oscuro o automático (según el sistema) con el selector de Streamlit. Python no puede cambiar el tema (`st.context.theme` es de solo lectura); un botón propio arriba solo se intenta al final, si el resto está terminado.
+- **Efecto:** la ejecución corre en la misma sesión; mientras corre, los controles de la página se desactivan y se avisa que no se cambie de página, porque Streamlit interrumpe el script ante una nueva interacción.
+
 ### Decisiones registradas en otras specs
 
 | Decisión | Dónde |
@@ -150,7 +158,9 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 ├── agentes/                  # planificador, implementador, revisor, cliente de IA
 ├── nucleo/                   # orquestador, ejecutor de pruebas, mutador,
 │                             # control de calidad, base de datos, métricas
-├── app/                      # interfaz Streamlit
+├── app/                      # interfaz Streamlit: principal.py (entrada),
+│                             # paginas/, detalle de ejecución, estilos
+├── .streamlit/config.toml    # tema claro y oscuro (D6)
 ├── tests/                    # pruebas de la propia herramienta
 └── .github/                  # CI y plantillas de issues y PR
 ```
