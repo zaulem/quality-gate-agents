@@ -25,7 +25,7 @@ Las decisiones de la sección 5 no agregan ni quitan componentes del diagrama, a
 | Agente Implementador | IA | Escribir las pruebas y el código | `agentes/` |
 | Agente Revisor | IA | Evaluar el resultado contra la especificación y las mediciones; devuelve JSON con formato fijo | `agentes/` |
 | Cliente de IA | Propio | Único punto que llama a Claude Code (decisión D4) | `agentes/` |
-| Skills | Archivo Markdown | Criterios que aplica el revisor | `skills/` |
+| Skills | Archivo Markdown | Criterios del implementador (cómo escribir el código y las pruebas) y del revisor (cómo evaluarlos) | `skills/` |
 | Entorno de pruebas aislado | Propio, sin IA | Ejecutar pruebas, medir cobertura y aplicar pruebas de mutación | `nucleo/` + sandbox fuera del repo |
 | Control de calidad determinista | Propio, sin IA | Aplicar reglas fijas: aceptar, rechazar o revisión humana | `nucleo/` |
 | Base de datos | SQLite | Guardar ejecuciones, resultados y métricas | `nucleo/` |
@@ -144,7 +144,7 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 │                             # acceptance-criteria, data-model, api
 ├── catalogo/                 # especificaciones de ejemplo que sirve el MCP
 ├── pruebas_ocultas/          # pruebas independientes por especificación
-├── skills/                   # criterios del agente revisor
+├── skills/                   # criterios del implementador y del revisor
 ├── mcp_server/               # servidor MCP de solo lectura
 ├── agentes/                  # planificador, implementador, revisor, cliente de IA
 ├── nucleo/                   # orquestador, ejecutor de pruebas, mutador,

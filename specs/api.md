@@ -55,7 +55,7 @@ Cada agente es una llamada al cliente de IA (sección 8), ejecutada desde el san
 |---|---|---|
 | Planificador | Especificación | Plan en texto: pasos, criterios de aceptación y pruebas a crear |
 | Implementador | Especificación + plan | JSON con el formato de abajo |
-| Revisor | Especificación + código + pruebas + mediciones | JSON con el formato de la sección 4 |
+| Revisor | Especificación + código + pruebas + mediciones | JSON con el formato de la sección 4 (o `None` si no fue válido tras el reintento) y el número de llamadas hechas (1 o 2), para `llamadas_modelo` |
 
 ### Formato de la respuesta del implementador
 
