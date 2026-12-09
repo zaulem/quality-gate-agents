@@ -110,7 +110,9 @@ Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el serv
 | AC44 | El historial lista las ejecuciones guardadas y muestra el detalle de la elegida | RN-07 |
 | AC45 | El formulario de revisión humana solo aparece en ejecuciones `revision_humana` sin decisión, y guarda la decisión | RN-07 |
 | AC46 | La comparación muestra los dos modos con sus métricas | RN-08 |
+| AC47 | El historial filtra por especificación, modo y resultado, y explica las pruebas ocultas en el detalle | RN-03, RN-07 |
+| AC48 | La comparación muestra la conclusión con los datos, la tabla por especificación, las corridas problemáticas y avisa si las corridas están desbalanceadas | RN-08 |
 
 ## Verificación manual
 
-Lo visual se verifica a mano en el navegador: el avance de cada etapa en vivo, el aspecto en modo claro y oscuro, y el flujo completo con Claude (elegir especificación, ejecutar, ver el resultado y aprobar o rechazar una revisión humana).
+Lo visual se verifica a mano en el navegador: el avance de cada etapa en vivo, el aspecto en modo claro y oscuro, el switch de tema sin recargar la página, y el flujo completo con Claude (elegir especificación, ejecutar, ver el resultado y aprobar o rechazar una revisión humana).
