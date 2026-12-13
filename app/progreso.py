@@ -1,7 +1,11 @@
-"""Página Ejecutar: elegir especificación y modo, ver el avance y el resultado."""
+"""Avance de una ejecución: barra de progreso y lista de etapas (architecture.md D6).
+
+Lo usan las páginas Generar y Experimento. Cada página guarda su estado con un
+prefijo propio en la sesión, para que una no pise el resultado de la otra.
+"""
 import streamlit as st
 
-from app import catalogo, detalle
+from app import detalle
 from nucleo import base_datos, orquestador
 
 # Etapas de cada modo y el comienzo de los mensajes del orquestador que las abren.
@@ -14,29 +18,29 @@ ETAPAS = {
         ("Pruebas de mutación", ("Preparando las pruebas de mutación", "Pruebas de mutación")),
         ("Revisor", ("Revisor",)),
         ("Control de calidad", ("Control de calidad",)),
-        ("Medición para la comparación", ("Pruebas ocultas",)),
+        ("Medición final", ("Pruebas ocultas",)),
         ("Guardado", ("Guardando",)),
     ],
     "sin_controles": [
         ("Especificación", ("Obteniendo la especificación",)),
         ("Planificador", ("Planificador",)),
         ("Implementador", ("Implementador",)),
-        ("Medición para la comparación", ("Pruebas ocultas",)),
+        ("Medición final", ("Pruebas ocultas",)),
         ("Guardado", ("Guardando",)),
     ],
 }
 ICONOS = {"pendiente": "○", "en_curso": "⏳", "hecha": "✅", "omitida": "⏭️", "fallida": "❌"}
 NOTAS = {"omitida": " — no hizo falta: ya había motivo de rechazo", "fallida": " — falló"}
+AVISO = ("Ejecutando… puede tardar uno o dos minutos. No cambies de página ni pulses otros controles "
+         "hasta que termine: la ejecución se interrumpiría.")
 
 ESTADO = st.session_state
-ESTADO.setdefault("ejecutando", False)
-ocupado = ESTADO.ejecutando
 
 
-def _iniciar():
-    ESTADO.ejecutando = True
-    ESTADO.pop("etapas", None)
-    ESTADO.pop("ultima_ejecucion", None)
+def limpiar(prefijo=""):
+    """Borra el resultado anterior antes de una ejecución nueva."""
+    for clave in ("etapas", "ultima_ejecucion", "error"):
+        ESTADO.pop(prefijo + clave, None)
 
 
 def _lista(etapas):
@@ -59,10 +63,11 @@ def _etapa_de(texto, modo):
     return None
 
 
-def _correr(especificacion_id, modo):
-    """Ejecuta el flujo mostrando una barra de progreso y la lista de etapas."""
+def correr(especificacion_id, modo, prefijo=""):
+    """Ejecuta el flujo mostrando la barra y la lista de etapas; deja el resultado en la sesión."""
+    st.warning(AVISO)
     etapas = [[nombre, "pendiente"] for nombre, _ in ETAPAS[modo]]
-    ESTADO.etapas = etapas
+    ESTADO[prefijo + "etapas"] = etapas
     lugar = st.empty()
 
     def dibujar(texto):
@@ -86,54 +91,23 @@ def _correr(especificacion_id, modo):
         ejecucion = orquestador.ejecutar(especificacion_id, modo, al_avanzar=al_avanzar)
     except Exception as error:  # el error se muestra en la página en vez de romperla
         _marcar_fallida(etapas)
-        ESTADO.error = str(error)
+        ESTADO[prefijo + "error"] = str(error)
         return
     for etapa in etapas:
         if etapa[1] == "en_curso":
             etapa[1] = "hecha"
-    ESTADO.ultima_ejecucion = ejecucion["id"]
+    ESTADO[prefijo + "ultima_ejecucion"] = ejecucion["id"]
 
 
-st.header("Ejecutar")
-try:
-    lista = catalogo.especificaciones()
-except Exception as error:
-    st.error(f"No se pudo leer el catálogo del servidor MCP: {error}")
-    st.stop()
-
-nombres = {e["id"]: e["nombre"] for e in lista}
-especificacion_id = st.selectbox(
-    "Especificación", list(nombres), key="especificacion_id",
-    format_func=lambda i: f"{nombres[i]} ({i})", disabled=ocupado,
-)
-especificacion = catalogo.especificacion(especificacion_id)
-with st.expander("Ver la especificación"):
-    st.markdown(especificacion["descripcion"])
-    st.code(especificacion["firma"], language="python")
-    st.markdown("**Criterios de aceptación**")
-    for criterio in especificacion["criterios"]:
-        st.markdown(f"- **{criterio['id']}** — {criterio['descripcion']}")
-
-modo = st.radio("Modo", list(detalle.MODOS), key="modo", format_func=detalle.MODOS.get, horizontal=True,
-                disabled=ocupado)
-st.caption("**Con controles:** el código pasa por pruebas, cobertura, mutación, revisor y reglas antes de "
-           "aceptarse. **Sin controles:** se acepta tal cual, como cuando se copia lo que responde la IA. "
-           "Ejecutar los dos modos permite medir en la página Comparación si los controles valen lo que cuestan.")
-st.button("Ejecutar", type="primary", icon=":material/play_arrow:", disabled=ocupado, on_click=_iniciar)
-
-if ocupado:
-    st.warning("Ejecutando… puede tardar uno o dos minutos. No cambies de página ni pulses otros controles "
-               "hasta que termine: la ejecución se interrumpiría.")
-    try:
-        _correr(especificacion_id, modo)
-    finally:
-        ESTADO.ejecutando = False
-    st.rerun()
-
-if "error" in ESTADO:
-    st.error(f"La ejecución no pudo completarse: {ESTADO.pop('error')}")
-if "etapas" in ESTADO:
-    with st.container(border=True):
-        st.markdown(_lista(ESTADO.etapas))
-if "ultima_ejecucion" in ESTADO:
-    detalle.mostrar(base_datos.obtener_ejecucion(ESTADO.ultima_ejecucion))
+def mostrar_resultado(prefijo="", con_ocultas=False):
+    """Muestra el error, las etapas y el detalle de la última ejecución. Devuelve la ejecución o None."""
+    if prefijo + "error" in ESTADO:
+        st.error(f"La ejecución no pudo completarse: {ESTADO[prefijo + 'error']}")
+    if prefijo + "etapas" in ESTADO:
+        with st.container(border=True):
+            st.markdown(_lista(ESTADO[prefijo + "etapas"]))
+    if prefijo + "ultima_ejecucion" not in ESTADO:
+        return None
+    ejecucion = base_datos.obtener_ejecucion(ESTADO[prefijo + "ultima_ejecucion"])
+    detalle.mostrar(ejecucion, con_ocultas=con_ocultas)
+    return ejecucion

@@ -21,7 +21,8 @@ DESCRIPCION = ("Genera funciones en Python con tres agentes de IA y comprueba su
 
 st.set_page_config(page_title="Quality Gate Agents", page_icon="🛡️", layout="wide")
 paginas = [
-    st.Page(CARPETA_PAGINAS / "ejecutar.py", title="Ejecutar", icon=":material/play_circle:", default=True),
+    st.Page(CARPETA_PAGINAS / "generar.py", title="Generar", icon=":material/auto_awesome:", default=True),
+    st.Page(CARPETA_PAGINAS / "experimento.py", title="Experimento", icon=":material/science:"),
     st.Page(CARPETA_PAGINAS / "historial.py", title="Historial", icon=":material/history:"),
     st.Page(CARPETA_PAGINAS / "comparacion.py", title="Comparación", icon=":material/compare_arrows:"),
 ]

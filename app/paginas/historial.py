@@ -3,6 +3,7 @@ import streamlit as st
 
 from app import detalle
 from nucleo import base_datos
+from nucleo.solicitudes import es_libre
 
 RESULTADOS = {"aceptado": "✔ aceptado", "rechazado": "✖ rechazado", "revision_humana": "⚠ revisión humana",
               "error": "● error"}
@@ -19,7 +20,7 @@ def _resultado(ejecucion):
 st.header("Historial")
 ejecuciones = base_datos.listar_ejecuciones()  # de la más reciente a la más antigua
 if not ejecuciones:
-    st.info("Aún no hay ejecuciones. Ve a la página Ejecutar para crear la primera.")
+    st.info("Aún no hay ejecuciones. Ve a la página Generar para crear la primera.")
     st.stop()
 
 # La Comparación puede mandar aquí una ejecución concreta: se quitan los filtros para que se vea.
@@ -56,8 +57,8 @@ st.dataframe(
         "Modo": detalle.MODOS[e["modo"]],
         "Resultado": RESULTADOS[_resultado(e)],
         "Duración (s)": e["duracion_segundos"],
-        "Pruebas ocultas que fallan": "—" if e["ocultas_total"] is None
-        else f"{e['ocultas_fallidas']} de {e['ocultas_total']}",
+        "Pruebas ocultas que fallan": "fuera de la comparación" if es_libre(e["especificacion_id"])
+        else "—" if e["ocultas_total"] is None else f"{e['ocultas_fallidas']} de {e['ocultas_total']}",
     } for e in ejecuciones],
     hide_index=True,
     height=min(ALTURA_TABLA, 38 + 35 * len(ejecuciones)),

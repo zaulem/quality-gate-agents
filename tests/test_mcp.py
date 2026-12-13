@@ -1,4 +1,4 @@
-"""Pruebas del servidor y del cliente MCP (acceptance-criteria.md AC30 y AC31)."""
+"""Pruebas del servidor y del cliente MCP (acceptance-criteria.md AC30, AC31 y AC52)."""
 import json
 import tempfile
 import unittest
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from mcp_server.cliente import ErrorMCP, listar_especificaciones, obtener_especificacion
 from mcp_server.servidor import CARPETA_CATALOGO, CatalogoInvalido, cargar_catalogo, crear_servidor
+from nucleo.solicitudes import guardar
 
 
 def especificaciones_reales():
@@ -42,6 +43,39 @@ class TestServidorMCP(unittest.TestCase):
         # Como lo usará el orquestador: el servidor corre en otro proceso (stdio)
         ids = {e["id"] for e in listar_especificaciones()}
         self.assertEqual(ids, {e["id"] for e in especificaciones_reales()})
+
+
+class TestSolicitudesLibres(unittest.TestCase):
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.carpeta = Path(temporal.name)
+        self.servidor = crear_servidor(carpeta_solicitudes=self.carpeta)
+
+    def test_ac52_entrega_una_peticion_libre_sin_listarla(self):
+        # Se guarda con el servidor ya creado: se aprueba mientras la aplicación corre.
+        guardada = guardar({"nombre": "Doble", "firma": "doble(x: int) -> int",
+                            "descripcion": "Devuelve el doble de x.", "reglas": ["Devuelve x + x."]}, self.carpeta)
+        self.assertEqual(obtener_especificacion(guardada["id"], servidor=self.servidor), guardada)
+        ids = {e["id"] for e in listar_especificaciones(servidor=self.servidor)}
+        self.assertEqual(ids, {e["id"] for e in especificaciones_reales()})
+
+    def test_ac52_ignora_archivos_invalidos(self):
+        (self.carpeta / "libre-001.json").write_text("{ roto", encoding="utf-8")
+        (self.carpeta / "libre-002.json").write_text(json.dumps({"id": "libre-002"}), encoding="utf-8")
+        (self.carpeta / "libre-003.json").write_text(
+            json.dumps(dict(especificaciones_reales()[0], id="tarifa-falsa")), encoding="utf-8")
+        for identificador in ("libre-001", "libre-002", "tarifa-falsa"):
+            with self.subTest(id=identificador), self.assertRaises(ErrorMCP):
+                obtener_especificacion(identificador, servidor=self.servidor)
+        # El catálogo sigue funcionando.
+        real = especificaciones_reales()[0]
+        self.assertEqual(obtener_especificacion(real["id"], servidor=self.servidor), real)
+
+    def test_ac52_sin_carpeta_de_solicitudes(self):
+        servidor = crear_servidor(carpeta_solicitudes=self.carpeta / "no-existe")
+        with self.assertRaises(ErrorMCP):
+            obtener_especificacion("libre-001", servidor=servidor)
 
 
 class TestValidacionDelCatalogo(unittest.TestCase):

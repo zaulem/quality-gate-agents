@@ -4,6 +4,7 @@ import streamlit as st
 from agentes.cliente_llm import MODELO
 from app import detalle
 from nucleo import base_datos, metricas
+from nucleo.solicitudes import es_libre
 
 CORRIDAS_MINIMAS = 3  # por especificación y por modo; la IA no responde igual cada vez
 TODAS = "Todas"
@@ -67,9 +68,10 @@ st.markdown(f"Misma especificación y mismo modelo (**{MODELO}**); la única dif
 with st.expander("Cómo leer esta comparación"):
     st.markdown(COMO_LEER)
 
-ejecuciones = base_datos.listar_ejecuciones()
+# Solo el catálogo: las peticiones libres no tienen pruebas ocultas (RN-08, RN-11).
+ejecuciones = [e for e in base_datos.listar_ejecuciones() if not es_libre(e["especificacion_id"])]
 if not ejecuciones:
-    st.info("Aún no hay ejecuciones para comparar.")
+    st.info("Aún no hay ejecuciones del catálogo para comparar. Se crean en la página Experimento.")
     st.stop()
 
 especificaciones = sorted({e["especificacion_id"] for e in ejecuciones})

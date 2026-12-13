@@ -1,4 +1,4 @@
-"""Pruebas de la interfaz (acceptance-criteria.md AC42 a AC48).
+"""Pruebas de la interfaz (acceptance-criteria.md AC42 a AC48 y AC58 a AC62).
 
 Usan AppTest de Streamlit, sin navegador. El orquestador y el servidor MCP se
 simulan y la base de datos es temporal; lo visual se verifica a mano.
@@ -12,7 +12,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from mcp_server import cliente
-from nucleo import base_datos, orquestador
+from nucleo import base_datos, orquestador, solicitudes
 
 RAIZ = Path(__file__).resolve().parents[1]
 PAGINAS = RAIZ / "app" / "paginas"
@@ -47,6 +47,7 @@ class BaseInterfaz(unittest.TestCase):
         self.addCleanup(temporal.cleanup)
         for parche in (
             mock.patch.object(base_datos, "RUTA_BD", Path(temporal.name) / "prueba.db"),
+            mock.patch.object(solicitudes, "CARPETA_SOLICITUDES", Path(temporal.name) / "solicitudes"),
             mock.patch.object(cliente, "listar_especificaciones",
                               return_value=[{"id": "doble", "nombre": ESPECIFICACION["nombre"]}]),
             mock.patch.object(cliente, "obtener_especificacion", return_value=ESPECIFICACION),
@@ -71,17 +72,17 @@ class TestPaginas(BaseInterfaz):
                 ejecucion(modo="sin_controles", pruebas_total=None, cobertura=None, mutacion=None,
                           respuesta_revisor=None, reglas_evaluadas=None, salida_pruebas=None)
                 ejecucion(estado="error", motivo_error="Claude no respondió", veredicto=None, codigo=None)
-            for nombre in ("ejecutar", "historial", "comparacion"):
+            for nombre in ("generar", "experimento", "historial", "comparacion"):
                 with self.subTest(pagina=nombre, con_datos=con_datos):
                     self.sin_errores(self.pagina(nombre))
 
     def test_ac42_la_entrada_carga_con_la_navegacion(self):
         app = AppTest.from_file(str(RAIZ / "app" / "principal.py"), default_timeout=TIEMPO).run()
         self.sin_errores(app)
-        self.assertEqual(app.header[0].value, "Ejecutar")
+        self.assertEqual(app.header[0].value, "Generar")
 
 
-class TestEjecutar(BaseInterfaz):
+class TestExperimento(BaseInterfaz):
     def test_ac43_llama_al_orquestador_y_muestra_el_resultado(self):
         def ejecutar_simulado(especificacion_id, modo, al_avanzar):
             for texto in ("Obteniendo la especificación del servidor MCP…", "Planificador: preparando el plan…",
@@ -91,7 +92,7 @@ class TestEjecutar(BaseInterfaz):
             return base_datos.obtener_ejecucion(ejecucion(modo=modo))
 
         with mock.patch.object(orquestador, "ejecutar", side_effect=ejecutar_simulado) as simulado:
-            app = self.pagina("ejecutar")
+            app = self.pagina("experimento")
             # En el navegador cada cambio de un control vuelve a correr la página antes del clic.
             app.radio(key="modo").set_value("sin_controles").run()
             app.button[0].click().run()
@@ -115,7 +116,7 @@ class TestEjecutar(BaseInterfaz):
             return base_datos.obtener_ejecucion(ejecucion(veredicto="rechazado"))
 
         with mock.patch.object(orquestador, "ejecutar", side_effect=ejecutar_simulado):
-            app = self.pagina("ejecutar")
+            app = self.pagina("experimento")
             app.button[0].click().run()
         self.sin_errores(app)
         estados = dict(app.session_state["etapas"])
@@ -124,7 +125,7 @@ class TestEjecutar(BaseInterfaz):
 
     def test_ac43_un_error_se_muestra_sin_romper_la_pagina(self):
         with mock.patch.object(orquestador, "ejecutar", side_effect=RuntimeError("MCP caído")):
-            app = self.pagina("ejecutar")
+            app = self.pagina("experimento")
             app.button[0].click().run()
         self.sin_errores(app)
         self.assertTrue(any("MCP caído" in e.value for e in app.error))
@@ -244,6 +245,100 @@ class TestHistorialFiltros(BaseInterfaz):
         self.sin_errores(app)
         self.assertIn(f"Ejecución {elegida} · otra", app.subheader[0].value)
         self.assertEqual(len(app.dataframe[0].value), 2)
+
+
+def boton(app, etiqueta):
+    return next(b for b in app.button if b.label == etiqueta)
+
+
+def llenar(app, firma="doble(x: int) -> int", regla="Devuelve el doble de x."):
+    app.text_input(key="gen_nombre").input("Doble de un número")
+    app.text_input(key="gen_firma").input(firma)
+    app.text_area(key="gen_descripcion").input("Devuelve el doble del número recibido.")
+    app.text_input(key="gen_regla_texto_1").input(regla)
+    return app
+
+
+class TestGenerar(BaseInterfaz):
+    def setUp(self):
+        super().setUp()
+        self.llamadas = []
+
+        def ejecutar_simulado(especificacion_id, modo, al_avanzar):
+            self.llamadas.append((especificacion_id, modo))
+            al_avanzar("Obteniendo la especificación del servidor MCP…")
+            return base_datos.obtener_ejecucion(ejecucion(especificacion_id=especificacion_id, veredicto=self.veredicto,
+                                                          ocultas_total=None, ocultas_fallidas=None))
+
+        self.veredicto = "aceptado"
+        parche = mock.patch.object(orquestador, "ejecutar", side_effect=ejecutar_simulado)
+        parche.start()
+        self.addCleanup(parche.stop)
+
+    def test_ac58_aprobar_guarda_y_genera_con_controles(self):
+        app = llenar(self.pagina("generar"))
+        boton(app, "Aprobar y generar").click().run()
+        self.sin_errores(app)
+        self.assertEqual(self.llamadas, [("libre-001", "con_controles")])
+        guardada = solicitudes.CARPETA_SOLICITUDES / "libre-001.json"
+        self.assertTrue(guardada.is_file())
+        self.assertIn("Ejecución 1 · libre-001 · con controles", app.subheader[0].value)
+        self.assertEqual([b.label for b in app.button], ["Nueva petición"])  # aceptado: sin reintentos
+
+    def test_ac59_no_aprueba_un_borrador_invalido(self):
+        app = llenar(self.pagina("generar"), firma="esto no es una firma")
+        boton(app, "Aprobar y generar").click().run()
+        self.sin_errores(app)
+        self.assertEqual(self.llamadas, [])
+        self.assertTrue(any(e.value.startswith("Firma") for e in app.error))
+        self.assertFalse(solicitudes.CARPETA_SOLICITUDES.exists())
+
+    def test_ac59_reglas_se_quitan_desmarcan_y_agregan(self):
+        app = llenar(self.pagina("generar"))
+        boton(app, "Agregar regla").click().run()
+        app.text_input(key="gen_regla_texto_2").input("Esta regla no aplica.")
+        boton(app, "Agregar regla").click().run()
+        app.text_input(key="gen_regla_texto_3").input("Esta regla se borra.")
+        app.checkbox(key="gen_regla_incluir_2").uncheck()
+        app.button(key="gen_quitar_3").click().run()
+        self.assertEqual(len([t for t in app.text_input if t.key.startswith("gen_regla_texto_")]), 2)
+        boton(app, "Aprobar y generar").click().run()
+        self.sin_errores(app)
+        guardada = solicitudes.CARPETA_SOLICITUDES / "libre-001.json"
+        criterios = __import__("json").loads(guardada.read_text(encoding="utf-8"))["criterios"]
+        self.assertEqual(criterios, [{"id": "AC01", "descripcion": "Devuelve el doble de x."}])
+
+    def test_ac61_tras_un_rechazo_generar_de_nuevo_y_ajustar(self):
+        self.veredicto = "rechazado"
+        app = llenar(self.pagina("generar"))
+        boton(app, "Aprobar y generar").click().run()
+        self.assertEqual([b.label for b in app.button],
+                         ["Generar de nuevo", "Ajustar la especificación", "Nueva petición"])
+        boton(app, "Generar de nuevo").click().run()
+        self.sin_errores(app)
+        self.assertEqual(self.llamadas, [("libre-001", "con_controles")] * 2)  # misma solicitud
+        boton(app, "Ajustar la especificación").click().run()
+        self.sin_errores(app)
+        self.assertEqual(app.text_input(key="gen_firma").value, "doble(x: int) -> int")
+        self.assertEqual(app.text_input(key="gen_regla_texto_1").value, "Devuelve el doble de x.")
+        boton(app, "Aprobar y generar").click().run()
+        self.assertEqual(self.llamadas[-1], ("libre-002", "con_controles"))  # solicitud nueva
+
+    def test_ac61_un_error_tambien_permite_reintentar(self):
+        orquestador.ejecutar.side_effect = RuntimeError("Claude no respondió")
+        app = llenar(self.pagina("generar"))
+        boton(app, "Aprobar y generar").click().run()
+        self.sin_errores(app)
+        self.assertTrue(any("Claude no respondió" in e.value for e in app.error))
+        self.assertIn("Generar de nuevo", [b.label for b in app.button])
+
+    def test_ac62_el_historial_marca_las_peticiones_libres(self):
+        ejecucion(especificacion_id="libre-001", ocultas_total=None, ocultas_fallidas=None)
+        app = self.pagina("historial")
+        self.sin_errores(app)
+        self.assertEqual(list(app.dataframe[0].value["Pruebas ocultas que fallan"]), ["fuera de la comparación"])
+        self.assertTrue(any("fuera de la comparación" in c.value for c in app.caption))
+        self.assertTrue(any("Generar" in i.value or "catálogo" in i.value for i in self.pagina("comparacion").info))
 
 
 if __name__ == "__main__":

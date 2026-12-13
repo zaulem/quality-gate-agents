@@ -4,6 +4,8 @@ Recibe la lista de ejecuciones (como la devuelve base_datos.listar_ejecuciones)
 y calcula los números de la comparación. No guarda nada.
 """
 
+from nucleo.solicitudes import es_libre
+
 MODOS = ("con_controles", "sin_controles")
 
 
@@ -22,8 +24,11 @@ def _promedio(valores):
 
 
 def resumen_por_modo(ejecuciones, modo):
-    """Resumen de un modo. Las ejecuciones con error se cuentan aparte (RN-10)."""
-    del_modo = [e for e in ejecuciones if e["modo"] == modo]
+    """Resumen de un modo. Las ejecuciones con error se cuentan aparte (RN-10).
+
+    Las peticiones libres no tienen pruebas ocultas y no entran en la comparación (RN-08, RN-11).
+    """
+    del_modo = [e for e in ejecuciones if e["modo"] == modo and not es_libre(e["especificacion_id"])]
     completadas = [e for e in del_modo if e["estado"] == "completada"]
     en_revision = [e for e in completadas if e["veredicto"] == "revision_humana"]
     return {

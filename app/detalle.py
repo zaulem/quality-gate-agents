@@ -1,11 +1,12 @@
 """Detalle de una ejecución y formulario de revisión humana (RN-07).
 
-Se usa en la página Ejecutar (al terminar) y en el Historial.
+Se usa en Generar y Experimento (al terminar) y en el Historial.
 """
 import streamlit as st
 
 from app.estilos import insignia
 from nucleo import orquestador
+from nucleo.solicitudes import es_libre
 
 MODOS = {"con_controles": "con controles", "sin_controles": "sin controles"}
 RESULTADOS = {"cumple": "✔ cumple", "no_cumple": "✖ no cumple", "no_aplica": "— no aplica"}
@@ -144,7 +145,10 @@ def mostrar(ejecucion, con_ocultas=False):
                 st.markdown(f"- `{sobreviviente}`")
         if ejecucion["estado"] == "completada":
             _pestanas(ejecucion)
-        if con_ocultas and ejecucion["ocultas_total"] is not None:
+        if con_ocultas and es_libre(ejecucion["especificacion_id"]):
+            st.caption("Petición libre: no tiene pruebas ocultas, así que queda **fuera de la comparación**. "
+                       "La evidencia de calidad es la de los controles.")
+        elif con_ocultas and ejecucion["ocultas_total"] is not None:
             _ocultas(ejecucion)
         if ejecucion["veredicto"] == "revision_humana":
             st.divider()

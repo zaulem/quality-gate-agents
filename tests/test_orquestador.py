@@ -209,5 +209,15 @@ class TestAvanceYDecision(BaseOrquestador):
         self.assertEqual(decidida["decision_humana"]["quien"], "Samuel")
 
 
+class TestPeticionLibre(BaseOrquestador):
+    def test_ac56_una_peticion_libre_corre_con_controles_y_sin_ocultas(self):
+        self.obtener.return_value = dict(ESPECIFICACION, id="libre-001")
+        ejecucion = orquestador.ejecutar("libre-001", orquestador.CON_CONTROLES)
+        self.assertEqual((ejecucion["especificacion_id"], ejecucion["veredicto"]), ("libre-001", "aceptado"))
+        self.assertIsNone(ejecucion["ocultas_total"])
+        self.assertIsNone(ejecucion["ocultas_fallidas"])
+        self.assertEqual(ejecucion["llamadas_modelo"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()
