@@ -13,7 +13,8 @@ ejecuciones 1 ──── 0..1 decisiones_humanas
 | Campo | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | `id` | INTEGER | No | Clave primaria, autoincremental |
-| `especificacion_id` | TEXT | No | `id` de la especificación del catálogo |
+| `especificacion_id` | TEXT | No | `id` de la especificación: del catálogo o de una petición libre (`<funcion>-NNN-libre`, o `libre-NNN` en las primeras; RN-11) |
+| `especificacion` | TEXT | Sí | JSON con una copia de la especificación con que se corrió (`api.md` §1). Así queda qué se pidió junto a lo que se generó, aunque después cambie el catálogo o se borre `solicitudes/` |
 | `modo` | TEXT | No | `con_controles` o `sin_controles` (RN-08) |
 | `modelo` | TEXT | No | Modelo usado (constante `MODELO`, `architecture.md` D3) |
 | `estado` | TEXT | No | `completada` o `error` (RN-10) |
@@ -44,8 +45,11 @@ ejecuciones 1 ──── 0..1 decisiones_humanas
 - `mutacion`: nula cuando `mutantes_total` es 0.
 - Mutación y revisor: nulos si no se ejecutaron por un rechazo seguro (RN-05).
 - `ocultas_total` y `ocultas_fallidas`: nulos si la especificación no tiene pruebas ocultas.
+- `especificacion`: nula en las ejecuciones guardadas antes de que existiera la columna.
 
 Un nulo significa "no se midió"; nunca se reemplaza por 0.
+
+**Bases anteriores:** al abrir una base creada con una versión anterior, las columnas que falten se agregan vacías (`ALTER TABLE … ADD COLUMN`). No se borra ni se cambia ningún dato existente.
 
 ## Tabla `decisiones_humanas`
 

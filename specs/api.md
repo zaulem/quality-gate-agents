@@ -44,9 +44,9 @@ Una petición libre aprobada (RN-11) se guarda como JSON en `solicitudes/` (carp
 
 ```json
 {
-  "id": "libre-001",
+  "id": "calcular-envio-005-libre",
   "nombre": "Costo de envío por peso",
-  "modulo": "libre_001.py",
+  "modulo": "calcular_envio_005.py",
   "firma": "calcular_envio(peso_kg: float) -> float",
   "descripcion": "Calcula el costo de un envío según el peso en kilos.",
   "criterios": [
@@ -70,7 +70,7 @@ Una petición libre aprobada (RN-11) se guarda como JSON en `solicitudes/` (carp
 Solo lectura. Si el `id` no existe, devuelve error.
 
 - `listar_especificaciones` lista **solo el catálogo**: es la lista del experimento de la comparación.
-- `obtener_especificacion` busca primero en el catálogo y luego en `solicitudes/`. Para las peticiones libres valida lo mismo menos `ejemplos`; un archivo inválido de `solicitudes/` se ignora, y si la carpeta no existe no pasa nada. El `id` se busca por el contenido del JSON, nunca para armar una ruta.
+- `obtener_especificacion` busca primero en el catálogo y luego en `solicitudes/`. Para las peticiones libres valida lo mismo menos `ejemplos`, y que el `id` tenga forma de petición libre (RN-11); un archivo inválido de `solicitudes/` se ignora, y si la carpeta no existe no pasa nada. El catálogo, en cambio, no puede tener identificadores con esa forma: si los tiene, el servidor no arranca. El `id` se busca por el contenido del JSON, nunca para armar una ruta.
 
 ## 3. Agentes del producto
 
@@ -163,6 +163,7 @@ Cada ejecución usa una subcarpeta nueva del sandbox, que se borra al terminar (
 - **`al_avanzar(texto)`:** se llama al empezar cada etapa con un texto para la persona usuaria (por ejemplo, "Planificador: preparando el plan…" o "Pruebas de mutación: 4 de 11"). El orquestador no sabe quién lo muestra: la interfaz o la consola.
 - **Rechazo seguro:** con controles, si `rechazo_seguro` ya es verdadero tras ejecutar las pruebas, no se ejecuta la mutación; si lo es tras la mutación, no se consulta al revisor (RN-05).
 - **`llamadas_modelo`:** planificador + implementador + llamadas del revisor, reintento incluido.
+- **Copia de la especificación:** se guarda en la ejecución la especificación que entregó el servidor MCP, en los dos modos y también si la ejecución termina con error (`data-model.md`).
 - Si la especificación no se puede obtener del servidor MCP, el error llega a quien llamó y no se guarda ninguna ejecución: no se generó nada que medir.
 - Uso por consola, para probar sin la interfaz: `python -m nucleo.orquestador <id> [--sin-controles]`.
 
@@ -195,10 +196,10 @@ consultar(instrucciones: str, mensaje: str, esquema: dict | None = None) -> dict
 | Función | Recibe | Devuelve |
 |---|---|---|
 | `validar(borrador)` | `{nombre, firma, descripcion, reglas: [str]}` | Lista de errores en texto (vacía si es válida) |
-| `guardar(borrador, carpeta=None)` | Un borrador válido | La especificación guardada (sección 1), con `id` `libre-NNN` y `modulo` `libre_NNN.py` |
-| `es_libre(especificacion_id)` | Un `id` | `True` si es de una petición libre (empieza con `libre-`) |
+| `guardar(borrador, carpeta=None)` | Un borrador válido | La especificación guardada (sección 1), con `id` `<funcion>-NNN-libre` y `modulo` `<funcion>_NNN.py` (RN-11) |
+| `es_libre(especificacion_id)` | Un `id` | `True` si es de una petición libre: termina en `-libre` o empieza con `libre-` |
 
-- `guardar` numera a partir del mayor número que ya exista, no sobrescribe archivos y lanza `ValueError` si el borrador no es válido.
+- `guardar` numera a partir del mayor número que ya exista (en los dos formatos), no sobrescribe archivos y lanza `ValueError` si el borrador no es válido.
 - Los criterios se numeran AC01, AC02… en el orden de las reglas incluidas.
 
 ## 10. Asistente de especificaciones

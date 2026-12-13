@@ -73,6 +73,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | AC39 | Informa cada etapa con `al_avanzar` y guarda los mutantes sobrevivientes | `api.md` §7, `data-model.md` |
 | AC41 | Guarda la salida de las pruebas del implementador, limitada a los últimos 10 000 caracteres | `data-model.md` |
 | AC56 | Una especificación libre se ejecuta con controles y guarda las pruebas ocultas como nulas | RN-08, RN-11 |
+| AC64 | Guarda la copia de la especificación usada, en los dos modos y en las ejecuciones con error | `api.md` §7, `data-model.md` |
 
 ## Servidor MCP — `tests/test_mcp.py`
 
@@ -80,15 +81,15 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 |---|---|---|
 | AC30 | Lista las especificaciones y entrega una por su `id` | `api.md` §2 |
 | AC31 | Con un `id` inexistente devuelve error | `api.md` §2 |
-| AC52 | Entrega una especificación libre por su `id` sin listarla; ignora los archivos inválidos de `solicitudes/` y funciona si la carpeta no existe | `api.md` §2, RN-11 |
+| AC52 | Entrega una especificación libre por su `id` sin listarla; ignora los archivos inválidos de `solicitudes/` y funciona si la carpeta no existe; el catálogo no admite identificadores con forma de petición libre | `api.md` §2, RN-11 |
 
 ## Solicitudes libres — `tests/test_solicitudes.py`
 
 | ID | Criterio | Regla |
 |---|---|---|
 | AC49 | Valida el borrador: firma de una función válida, textos y reglas con el largo permitido, al menos una regla; devuelve todos los errores | RN-11 |
-| AC50 | Guarda con `id` `libre-NNN` consecutivo, módulo `libre_NNN.py`, criterios AC01… y sin sobrescribir; un borrador inválido lanza `ValueError` | RN-11, `api.md` §9 |
-| AC51 | `es_libre` distingue las peticiones libres del catálogo | `api.md` §9 |
+| AC50 | Guarda con `id` `<funcion>-NNN-libre` y módulo `<funcion>_NNN.py` tomados de la firma (tildes convertidas, largo recortado), número consecutivo que sigue también al formato anterior, criterios AC01… y sin sobrescribir; un borrador inválido lanza `ValueError` | RN-11, `api.md` §9 |
+| AC51 | `es_libre` distingue las peticiones libres (`-libre` al final o `libre-` al inicio) del catálogo | `api.md` §9 |
 
 ## Asistente — `tests/test_asistente.py`
 
@@ -103,6 +104,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | ID | Criterio | Regla |
 |---|---|---|
 | AC32 | Guarda y lee una ejecución conservando los nulos | `data-model.md` |
+| AC63 | Guarda y lee la copia de la especificación; al abrir una base anterior agrega la columna vacía sin perder datos | `data-model.md` |
 
 ## Comparación — `tests/test_metricas.py`
 
@@ -135,7 +137,9 @@ Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el serv
 | AC59 | Generar no deja aprobar un borrador inválido y muestra los motivos; las reglas se pueden quitar, editar y agregar | RN-11 |
 | AC60 | El asistente llena el formulario con su propuesta, marca los valores supuestos y permite pedir otra propuesta con un comentario; si falla, muestra el error y no cambia el formulario | RN-11, `api.md` §10 |
 | AC61 | Tras un rechazo o un error aparecen "Generar de nuevo" (misma solicitud) y "Ajustar la especificación" (vuelve al formulario con los datos) | RN-11 |
-| AC62 | El historial marca las ejecuciones libres como fuera de la comparación | RN-08, RN-11 |
+| AC62 | El historial explica en su descripción qué son los identificadores con «libre» y marca esas ejecuciones como fuera de la comparación | RN-08, RN-11 |
+| AC66 | Generar muestra con qué identificador se guardó la petición y, con un resultado en pantalla, ofrece "Nueva petición" también arriba | RN-11 |
+| AC65 | El historial muestra el nombre de la función y la especificación de cada ejecución; las ejecuciones sin copia se muestran igual | RN-11, `data-model.md` |
 
 ## Verificación manual
 

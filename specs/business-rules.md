@@ -126,11 +126,19 @@ La persona puede pedir una función que no está en el catálogo. El flujo es el
   - `descripcion`: de 10 a 1000 caracteres.
   - Reglas incluidas: de 1 a 15, de 5 a 400 caracteres cada una.
   - La idea que se envía al asistente: de 5 a 1000 caracteres.
-- **Identificador y módulo:** `libre-001`, `libre-002`… consecutivos, y el módulo se llama `libre_001.py`, `libre_002.py`… Se deriva del identificador y no del nombre de la función, porque un módulo con nombre de la biblioteca estándar taparía a la biblioteca dentro del sandbox. El texto escrito por la persona nunca se usa para armar rutas de archivo.
+- **Identificador y módulo:** llevan el nombre de la función, como en el catálogo, más un número consecutivo. Para `es_mayor_de_edad(edad: int) -> bool`:
+  - Identificador: `es-mayor-de-edad-005-libre` (minúsculas con guiones, número y la palabra `libre` al final).
+  - Módulo: `es_mayor_de_edad_005.py`.
+  - El número hace único cada pedido y evita que un módulo tape la biblioteca estándar dentro del sandbox (una función `json` genera `json_005.py`, no `json.py`).
+  - El nombre sale de la firma ya validada con `ast`: las tildes y la ñ se convierten (`año` → `ano`), lo que no sea letra, número o guion bajo se quita, se recorta a 40 caracteres y, si no queda nada usable, se usa `funcion`. El texto escrito por la persona nunca arma rutas de archivo.
+  - La numeración es una sola para todas las peticiones libres y sigue a las anteriores.
+- **Cómo se reconoce una petición libre:** su identificador termina en `-libre`, o empieza con `libre-` (las primeras peticiones, guardadas con el formato anterior `libre-001`). El catálogo rechaza identificadores con cualquiera de esas formas, para que nunca se confundan.
+- **En la interfaz:** el Historial explica en su descripción que los identificadores con «libre» son funciones creadas desde Generar y no entran en la Comparación; Generar muestra con qué identificador se guardó cada petición; la Comparación lo recuerda en "Cómo leer esta comparación".
 - **Cada aprobación crea una solicitud nueva** (nuevo identificador), para que las ejecuciones anteriores sigan apuntando a la especificación con que se corrieron.
 - **Tras un rechazo o un error**, la persona puede **generar de nuevo** (misma solicitud, ejecución nueva desde cero) o **ajustar la especificación** (vuelve al formulario con sus datos; al aprobar se crea una solicitud nueva). No hay reintento automático con los motivos del rechazo: queda como trabajo futuro, porque cambia el flujo lineal (RN-02) y la comparación.
 - **Consultas a la IA:** la del asistente ocurre antes de la ejecución y no se suma al `llamadas_modelo` de la ejecución, que sigue contando planificador, implementador y revisor.
 - Si el asistente falla, se muestra el error y no se guarda nada.
+- **Trazabilidad:** cada ejecución guarda una copia de la especificación con que se corrió (`data-model.md`). El historial muestra el nombre legible de la función, y lo pedido no se pierde aunque se borre `solicitudes/`.
 
 ## Registro de cambios
 
