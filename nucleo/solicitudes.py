@@ -1,17 +1,22 @@
 """Peticiones libres: validar y guardar la especificación que aprueba la persona (RN-11, api.md §9).
 
-Sin IA. Lo que escribe la persona es texto: nunca se usa para armar rutas de
-archivo. El identificador y el módulo se derivan de un número consecutivo.
+Sin IA. El identificador y el módulo se derivan del nombre de la función de la
+firma (ya validada con ast), reducido a [a-z0-9_], más un número consecutivo:
+es-mayor-de-edad-005-libre y es_mayor_de_edad_005.py.
 """
 import ast
 import json
 import keyword
 import re
+import unicodedata
 from pathlib import Path
 
 CARPETA_SOLICITUDES = Path(__file__).resolve().parents[1] / "solicitudes"
-PREFIJO = "libre-"
-PATRON_ID = re.compile(r"^libre-(\d{3,})$")
+PREFIJO = "libre-"   # formato anterior: libre-001
+SUFIJO = "-libre"    # formato actual: <funcion>-005-libre
+# El número de ambos formatos; la numeración es una sola para los dos.
+PATRON_NUMERO = re.compile(r"^(?:libre-(\d{3,})|[a-z0-9-]+-(\d{3,})-libre)$")
+LARGO_BASE = 40
 RESTRICCIONES = ["Solo biblioteca estándar de Python"]
 
 # Largos permitidos (RN-11): (mínimo, máximo) en caracteres.
@@ -23,7 +28,19 @@ MAXIMO_REGLAS = 15
 
 
 def es_libre(especificacion_id):
-    return str(especificacion_id).startswith(PREFIJO)
+    texto = str(especificacion_id)
+    return texto.startswith(PREFIJO) or texto.endswith(SUFIJO)
+
+
+def base_del_nombre(firma):
+    """Nombre de la función de la firma, sin tildes y solo con [a-z0-9_]. Ejemplo: año → ano."""
+    nombre = ast.parse(f"def {firma}:\n    pass\n").body[0].name
+    sin_tildes = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode("ascii")
+    base = re.sub(r"[^a-z0-9_]", "", sin_tildes.lower())
+    base = re.sub(r"_+", "_", base).strip("_")[:LARGO_BASE].strip("_")
+    if not base:
+        return "funcion"
+    return f"funcion_{base}" if base[0].isdigit() else base
 
 
 def _largo(texto, minimo, maximo, campo, errores):
@@ -73,7 +90,8 @@ def validar(borrador):
 
 
 def _siguiente_numero(carpeta):
-    numeros = [int(m.group(1)) for a in carpeta.glob("libre-*.json") if (m := PATRON_ID.match(a.stem))]
+    numeros = [int(m.group(1) or m.group(2)) for a in carpeta.glob("*.json")
+               if (m := PATRON_NUMERO.match(a.stem))]
     return max(numeros, default=0) + 1
 
 
@@ -84,13 +102,14 @@ def guardar(borrador, carpeta=None):
         raise ValueError(" ".join(errores))
     carpeta = Path(carpeta or CARPETA_SOLICITUDES)
     carpeta.mkdir(parents=True, exist_ok=True)
+    base = base_del_nombre(borrador["firma"].strip())
     numero = _siguiente_numero(carpeta)
     while True:
-        identificador = f"{PREFIJO}{numero:03d}"
+        identificador = f"{base.replace('_', '-')}-{numero:03d}{SUFIJO}"
         especificacion = {
             "id": identificador,
             "nombre": borrador["nombre"].strip(),
-            "modulo": f"libre_{numero:03d}.py",
+            "modulo": f"{base}_{numero:03d}.py",
             "firma": borrador["firma"].strip(),
             "descripcion": borrador["descripcion"].strip(),
             "criterios": [{"id": f"AC{i:02d}", "descripcion": regla.strip()}

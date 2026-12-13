@@ -105,8 +105,8 @@ def _asistente():
                    on_click=_pedir_propuesta, args=("nueva",))
     if hay_propuesta:
         botones.button("Pedir otra propuesta", icon=":material/refresh:", on_click=_pedir_propuesta, args=("otra",))
-    st.caption("El asistente solo propone: tú revisas cada regla antes de generar. "
-               "También puedes llenar el formulario a mano.")
+    st.caption("El asistente solo propone: cada regla se revisa antes de generar. "
+               "El formulario también se puede llenar a mano.")
 
     tipo = ESTADO.pop("gen_pidiendo", None)
     if tipo:
@@ -161,6 +161,7 @@ def _formulario():
 
 def _especificacion_aprobada():
     solicitud = ESTADO.gen_solicitud
+    st.caption(f"Se guardó como `{solicitud['id']}`. Así aparece en el Historial.")
     with st.expander(f"Especificación aprobada: {solicitud['nombre']} ({solicitud['id']})"):
         st.code(solicitud["firma"], language="python")
         st.markdown(solicitud["descripcion"])
@@ -170,7 +171,7 @@ def _especificacion_aprobada():
 
 st.header("Generar")
 st.markdown("Describe la función que necesitas, revisa la especificación y aprueba sus reglas. Tres agentes la escriben con sus pruebas, "
-            "y un control de calidad sin IA decide si se acepta, se rechaza o necesita tu revisión.")
+            "y un control de calidad sin IA decide si se acepta, se rechaza o pasa a revisión humana.")
 
 if ESTADO.gen_fase == "editar":
     _asistente()
@@ -183,6 +184,8 @@ elif ESTADO.gen_fase == "ejecutar":
         ESTADO.gen_fase = "resultado"
     st.rerun()
 else:
+    # Arriba también, para empezar otra sin desplazarse hasta el final (AC66).
+    st.button("Nueva petición", key="gen_nueva_arriba", icon=":material/add_circle:", on_click=_nueva_peticion)
     _especificacion_aprobada()
     ejecucion = progreso.mostrar_resultado(prefijo=PREFIJO)
     fallo = ejecucion is None or ejecucion["estado"] == "error" or ejecucion["veredicto"] == "rechazado"
@@ -191,5 +194,5 @@ else:
         botones.button("Generar de nuevo", icon=":material/refresh:", on_click=_iniciar_ejecucion,
                        help="La misma especificación, desde cero: la IA escribe distinto cada vez.")
         botones.button("Ajustar la especificación", icon=":material/edit:", on_click=_ajustar,
-                       help="Vuelve al formulario con tus datos; al aprobar se crea una solicitud nueva.")
+                       help="Vuelve al formulario con los mismos datos; al aprobar se crea una solicitud nueva.")
     botones.button("Nueva petición", icon=":material/add_circle:", on_click=_nueva_peticion)

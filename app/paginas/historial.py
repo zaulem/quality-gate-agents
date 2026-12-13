@@ -18,6 +18,9 @@ def _resultado(ejecucion):
 
 
 st.header("Historial")
+st.markdown("Registro de todas las ejecuciones, de la más reciente a la más antigua. "
+            "Los identificadores con «libre» son funciones creadas desde la página Generar: "
+            "no tienen pruebas ocultas y no entran en la Comparación.")
 ejecuciones = base_datos.listar_ejecuciones()  # de la más reciente a la más antigua
 if not ejecuciones:
     st.info("Aún no hay ejecuciones. Ve a la página Generar para crear la primera.")
@@ -54,6 +57,7 @@ st.dataframe(
         "ID": e["id"],
         "Fecha": e["fecha"].replace("T", " "),
         "Especificación": e["especificacion_id"],
+        "Función": detalle.nombre(e) if e.get("especificacion") else "—",
         "Modo": detalle.MODOS[e["modo"]],
         "Resultado": RESULTADOS[_resultado(e)],
         "Duración (s)": e["duracion_segundos"],
@@ -68,5 +72,5 @@ por_id = {e["id"]: e for e in ejecuciones}
 if ESTADO.get("ejecucion_elegida") not in por_id:
     ESTADO.pop("ejecucion_elegida", None)
 elegida = st.selectbox("Ver el detalle de", list(por_id), key="ejecucion_elegida",
-                       format_func=lambda i: detalle.titulo(por_id[i]))
+                       format_func=lambda i: detalle.etiqueta(por_id[i]))
 detalle.mostrar(base_datos.obtener_ejecucion(elegida), con_ocultas=True)

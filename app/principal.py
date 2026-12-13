@@ -17,7 +17,7 @@ from app.estilos import aplicar_estilos, encabezado  # noqa: E402
 
 CARPETA_PAGINAS = Path(__file__).resolve().with_name("paginas")
 DESCRIPCION = ("Genera funciones en Python con tres agentes de IA y comprueba su calidad "
-               "antes de aceptarlas. Lo que el control no puede decidir, lo decides tú.")
+               "antes de aceptarlas. Los casos que el control no puede decidir pasan a revisión humana.")
 
 st.set_page_config(page_title="Quality Gate Agents", page_icon="🛡️", layout="wide")
 paginas = [

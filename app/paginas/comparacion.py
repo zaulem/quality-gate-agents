@@ -15,6 +15,8 @@ COMO_LEER = """
 
 **Con qué se mide.** Cada especificación del catálogo tiene **pruebas ocultas**, escritas aparte, que ningún
 agente ve ni influyen en el veredicto. Son el examen final: dicen si el código aceptado era de verdad correcto.
+Por eso solo cuentan las funciones del catálogo: las creadas en Generar (identificadores con «libre») no tienen
+pruebas ocultas y quedan fuera.
 
 **Qué significa cada número.**
 - **Defectos escapados:** código aceptado que falla alguna prueba oculta. Es lo que los controles deberían evitar.

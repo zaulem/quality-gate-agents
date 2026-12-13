@@ -281,11 +281,22 @@ class TestGenerar(BaseInterfaz):
         app = llenar(self.pagina("generar"))
         boton(app, "Aprobar y generar").click().run()
         self.sin_errores(app)
-        self.assertEqual(self.llamadas, [("libre-001", "con_controles")])
-        guardada = solicitudes.CARPETA_SOLICITUDES / "libre-001.json"
+        self.assertEqual(self.llamadas, [("doble-001-libre", "con_controles")])
+        guardada = solicitudes.CARPETA_SOLICITUDES / "doble-001-libre.json"
         self.assertTrue(guardada.is_file())
-        self.assertIn("Ejecución 1 · libre-001 · con controles", app.subheader[0].value)
-        self.assertEqual([b.label for b in app.button], ["Nueva petición"])  # aceptado: sin reintentos
+        self.assertIn("Ejecución 1 · doble-001-libre · con controles", app.subheader[0].value)
+        # Aceptado: sin reintentos; "Nueva petición" arriba y abajo (AC66).
+        self.assertEqual([b.label for b in app.button], ["Nueva petición", "Nueva petición"])
+
+    def test_ac66_muestra_el_id_guardado_y_nueva_peticion_arriba(self):
+        app = llenar(self.pagina("generar"))
+        boton(app, "Aprobar y generar").click().run()
+        self.assertTrue(any("doble-001-libre" in c.value and "Se guardó" in c.value for c in app.caption))
+        self.assertEqual(app.button[0].key, "gen_nueva_arriba")
+        app.button(key="gen_nueva_arriba").click().run()
+        self.sin_errores(app)
+        self.assertEqual(app.text_input(key="gen_firma").value, "")
+        self.assertIn("Aprobar y generar", [b.label for b in app.button])
 
     def test_ac59_no_aprueba_un_borrador_invalido(self):
         app = llenar(self.pagina("generar"), firma="esto no es una firma")
@@ -306,7 +317,7 @@ class TestGenerar(BaseInterfaz):
         self.assertEqual(len([t for t in app.text_input if t.key.startswith("gen_regla_texto_")]), 2)
         boton(app, "Aprobar y generar").click().run()
         self.sin_errores(app)
-        guardada = solicitudes.CARPETA_SOLICITUDES / "libre-001.json"
+        guardada = solicitudes.CARPETA_SOLICITUDES / "doble-001-libre.json"
         criterios = __import__("json").loads(guardada.read_text(encoding="utf-8"))["criterios"]
         self.assertEqual(criterios, [{"id": "AC01", "descripcion": "Devuelve el doble de x."}])
 
@@ -315,16 +326,16 @@ class TestGenerar(BaseInterfaz):
         app = llenar(self.pagina("generar"))
         boton(app, "Aprobar y generar").click().run()
         self.assertEqual([b.label for b in app.button],
-                         ["Generar de nuevo", "Ajustar la especificación", "Nueva petición"])
+                         ["Nueva petición", "Generar de nuevo", "Ajustar la especificación", "Nueva petición"])
         boton(app, "Generar de nuevo").click().run()
         self.sin_errores(app)
-        self.assertEqual(self.llamadas, [("libre-001", "con_controles")] * 2)  # misma solicitud
+        self.assertEqual(self.llamadas, [("doble-001-libre", "con_controles")] * 2)  # misma solicitud
         boton(app, "Ajustar la especificación").click().run()
         self.sin_errores(app)
         self.assertEqual(app.text_input(key="gen_firma").value, "doble(x: int) -> int")
         self.assertEqual(app.text_input(key="gen_regla_texto_1").value, "Devuelve el doble de x.")
         boton(app, "Aprobar y generar").click().run()
-        self.assertEqual(self.llamadas[-1], ("libre-002", "con_controles"))  # solicitud nueva
+        self.assertEqual(self.llamadas[-1], ("doble-002-libre", "con_controles"))  # solicitud nueva
 
     def test_ac61_un_error_tambien_permite_reintentar(self):
         orquestador.ejecutar.side_effect = RuntimeError("Claude no respondió")
@@ -359,7 +370,7 @@ class TestGenerar(BaseInterfaz):
 
             boton(app, "Aprobar y generar").click().run()
         self.sin_errores(app)
-        self.assertEqual(self.llamadas, [("libre-001", "con_controles")])
+        self.assertEqual(self.llamadas, [("doble-001-libre", "con_controles")])
 
     def test_ac60_si_el_asistente_falla_el_formulario_no_cambia(self):
         with mock.patch.object(asistente, "proponer", side_effect=ErrorClienteIA("tiempo límite")):
@@ -376,7 +387,25 @@ class TestGenerar(BaseInterfaz):
         self.sin_errores(app)
         self.assertEqual(list(app.dataframe[0].value["Pruebas ocultas que fallan"]), ["fuera de la comparación"])
         self.assertTrue(any("fuera de la comparación" in c.value for c in app.caption))
+        self.assertTrue(any("«libre»" in m.value and "Generar" in m.value for m in app.markdown))
         self.assertTrue(any("Generar" in i.value or "catálogo" in i.value for i in self.pagina("comparacion").info))
+
+
+class TestNombreDeLaFuncion(BaseInterfaz):
+    def test_ac65_el_historial_muestra_el_nombre_y_la_especificacion(self):
+        copia = dict(ESPECIFICACION, id="libre-001", nombre="Costo de envío por peso")
+        ejecucion(especificacion_id="libre-001", especificacion=copia, ocultas_total=None, ocultas_fallidas=None)
+        antigua = ejecucion()  # anterior a la copia: sin especificación guardada
+        app = self.pagina("historial")
+        self.sin_errores(app)
+        self.assertEqual(list(app.dataframe[0].value["Función"]), ["—", "Costo de envío por peso"])
+        app.selectbox(key="ejecucion_elegida").set_value(1).run()
+        self.sin_errores(app)
+        self.assertIn("Costo de envío por peso", app.selectbox(key="ejecucion_elegida").format_func(1))
+        self.assertTrue(any(m.value == "**Costo de envío por peso**" for m in app.markdown))
+        app.selectbox(key="ejecucion_elegida").set_value(antigua).run()
+        self.sin_errores(app)
+        self.assertTrue(any("anterior a la copia" in i.value for i in app.info))
 
 
 if __name__ == "__main__":

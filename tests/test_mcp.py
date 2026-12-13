@@ -60,6 +60,11 @@ class TestSolicitudesLibres(unittest.TestCase):
         ids = {e["id"] for e in listar_especificaciones(servidor=self.servidor)}
         self.assertEqual(ids, {e["id"] for e in especificaciones_reales()})
 
+    def test_ac52_entrega_tambien_las_del_formato_anterior(self):
+        anterior = dict(especificaciones_reales()[0], id="libre-001")
+        (self.carpeta / "libre-001.json").write_text(json.dumps(anterior), encoding="utf-8")
+        self.assertEqual(obtener_especificacion("libre-001", servidor=self.servidor), anterior)
+
     def test_ac52_ignora_archivos_invalidos(self):
         (self.carpeta / "libre-001.json").write_text("{ roto", encoding="utf-8")
         (self.carpeta / "libre-002.json").write_text(json.dumps({"id": "libre-002"}), encoding="utf-8")
@@ -93,6 +98,13 @@ class TestValidacionDelCatalogo(unittest.TestCase):
 
     def test_catalogo_real_es_valido(self):
         self.assertEqual(len(cargar_catalogo()), len(especificaciones_reales()))
+
+    def test_ac52_rechaza_ids_con_forma_de_peticion_libre(self):
+        for identificador in ("libre-001", "doble-001-libre"):
+            with self.subTest(id=identificador):
+                self.escribir("a.json", dict(self.valida, id=identificador))
+                with self.assertRaises(CatalogoInvalido):
+                    cargar_catalogo(self.carpeta)
 
     def test_id_repetido(self):
         self.escribir("a.json", self.valida)

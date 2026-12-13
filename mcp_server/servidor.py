@@ -22,6 +22,12 @@ CAMPOS_OBLIGATORIOS = ("id", "nombre", "modulo", "firma", "descripcion", "criter
 CAMPOS_OBLIGATORIOS_LIBRE = ("id", "nombre", "modulo", "firma", "descripcion", "criterios")  # ejemplos puede ir vacío
 
 
+def es_id_libre(identificador):
+    """Misma regla que nucleo.solicitudes.es_libre (el servidor corre aparte y no importa nucleo)."""
+    texto = str(identificador)
+    return texto.startswith("libre-") or texto.endswith("-libre")
+
+
 class CatalogoInvalido(Exception):
     """El catálogo tiene un JSON roto, un campo obligatorio faltante o un id repetido."""
 
@@ -42,6 +48,8 @@ def cargar_catalogo(carpeta=CARPETA_CATALOGO):
         if not all(isinstance(c, dict) and c.get("id") and c.get("descripcion") for c in especificacion["criterios"]):
             raise CatalogoInvalido(f"{archivo.name}: cada criterio necesita id y descripcion")
         identificador = especificacion["id"]
+        if es_id_libre(identificador):
+            raise CatalogoInvalido(f"{archivo.name}: el id {identificador!r} tiene forma de petición libre")
         if identificador in catalogo:
             raise CatalogoInvalido(f"{archivo.name}: el id {identificador!r} está repetido")
         catalogo[identificador] = especificacion
@@ -51,7 +59,7 @@ def cargar_catalogo(carpeta=CARPETA_CATALOGO):
 def cargar_solicitudes(carpeta=CARPETA_SOLICITUDES):
     """Lee las peticiones libres. Un archivo inválido se ignora; sin carpeta, no hay ninguna."""
     solicitudes = {}
-    for archivo in sorted(Path(carpeta).glob("libre-*.json")):
+    for archivo in sorted(Path(carpeta).glob("*.json")):
         try:
             especificacion = json.loads(archivo.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -59,7 +67,7 @@ def cargar_solicitudes(carpeta=CARPETA_SOLICITUDES):
             continue
         if (isinstance(especificacion, dict)
                 and all(especificacion.get(c) for c in CAMPOS_OBLIGATORIOS_LIBRE)
-                and str(especificacion["id"]).startswith("libre-")):
+                and es_id_libre(especificacion["id"])):
             solicitudes.setdefault(especificacion["id"], especificacion)
         else:
             logging.getLogger(__name__).warning("Solicitud inválida: %s", archivo.name)

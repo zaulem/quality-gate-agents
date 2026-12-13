@@ -219,5 +219,15 @@ class TestPeticionLibre(BaseOrquestador):
         self.assertEqual(ejecucion["llamadas_modelo"], 3)
 
 
+class TestCopiaDeLaEspecificacion(BaseOrquestador):
+    def test_ac64_guarda_la_especificacion_en_los_dos_modos_y_con_error(self):
+        for modo in orquestador.MODOS:
+            with self.subTest(modo=modo):
+                self.assertEqual(orquestador.ejecutar("doble", modo)["especificacion"], ESPECIFICACION)
+        self.planificar.side_effect = ErrorClienteIA("sin respuesta")
+        con_error = orquestador.ejecutar("doble", orquestador.CON_CONTROLES)
+        self.assertEqual((con_error["estado"], con_error["especificacion"]), ("error", ESPECIFICACION))
+
+
 if __name__ == "__main__":
     unittest.main()

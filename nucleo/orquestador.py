@@ -89,6 +89,7 @@ def ejecutar(especificacion_id, modo, al_avanzar=None):
 
     avisar("Obteniendo la especificación del servidor MCP…")
     especificacion = obtener_especificacion(especificacion_id)  # si falla, no se guarda nada
+    datos["especificacion"] = especificacion  # copia de lo que se pidió (data-model.md)
 
     llamadas = 0
     try:

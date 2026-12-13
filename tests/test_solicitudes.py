@@ -51,27 +51,41 @@ class TestGuardar(unittest.TestCase):
 
     def test_ac50_guarda_con_id_y_modulo_derivados(self):
         guardada = guardar(BORRADOR, self.carpeta)
-        self.assertEqual((guardada["id"], guardada["modulo"]), ("libre-001", "libre_001.py"))
+        self.assertEqual((guardada["id"], guardada["modulo"]), ("calcular-envio-001-libre", "calcular_envio_001.py"))
         self.assertEqual(guardada["criterios"], [
             {"id": "AC01", "descripcion": "Hasta 1 kg cuesta 3.50."},
             {"id": "AC02", "descripcion": "Un peso de 0 o negativo lanza ValueError."},
         ])
         self.assertEqual(guardada["ejemplos"], [])
-        en_disco = json.loads((self.carpeta / "libre-001.json").read_text(encoding="utf-8"))
+        en_disco = json.loads((self.carpeta / "calcular-envio-001-libre.json").read_text(encoding="utf-8"))
         self.assertEqual(en_disco, guardada)
 
     def test_ac50_numera_desde_el_mayor_y_no_sobrescribe(self):
         self.carpeta.mkdir()
         (self.carpeta / "libre-007.json").write_text("{}", encoding="utf-8")
         (self.carpeta / "otro.json").write_text("{}", encoding="utf-8")
-        self.assertEqual(guardar(BORRADOR, self.carpeta)["id"], "libre-008")
-        self.assertEqual(guardar(BORRADOR, self.carpeta)["id"], "libre-009")
+        # Una sola numeración: sigue al formato anterior (libre-007) y al actual.
+        self.assertEqual(guardar(BORRADOR, self.carpeta)["id"], "calcular-envio-008-libre")
+        self.assertEqual(guardar(borrador(firma="doble(x)"), self.carpeta)["id"], "doble-009-libre")
         self.assertEqual((self.carpeta / "libre-007.json").read_text(encoding="utf-8"), "{}")
+
+    def test_ac50_nombre_sin_tildes_y_recortado(self):
+        casos = [("año_bisiesto(a: int) -> bool", "ano-bisiesto-001-libre", "ano_bisiesto_001.py"),
+                 ("Contar__Vocales(t)", "contar-vocales-002-libre", "contar_vocales_002.py"),
+                 ("ñ(x)", "n-003-libre", "n_003.py"),
+                 ("é_(x)", "e-004-libre", "e_004.py"),
+                 ("ω(x)", "funcion-005-libre", "funcion_005.py"),
+                 ("a" * 60 + "(x)", "a" * 40 + "-006-libre", "a" * 40 + "_006.py")]
+        for firma, identificador, modulo in casos:
+            with self.subTest(firma=firma[:20]):
+                guardada = guardar(borrador(firma=firma), self.carpeta)
+                self.assertEqual((guardada["id"], guardada["modulo"]), (identificador, modulo))
+                self.assertTrue((self.carpeta / f"{identificador}.json").is_file())
 
     def test_ac50_el_texto_no_se_usa_como_ruta(self):
         guardada = guardar(borrador(nombre="../../CLAUDE", firma="leer(ruta: str) -> str"), self.carpeta)
-        self.assertEqual(guardada["id"], "libre-001")
-        self.assertEqual([a.name for a in self.carpeta.iterdir()], ["libre-001.json"])
+        self.assertEqual(guardada["id"], "leer-001-libre")
+        self.assertEqual([a.name for a in self.carpeta.iterdir()], ["leer-001-libre.json"])
 
     def test_ac50_borrador_invalido(self):
         with self.assertRaises(ValueError):
@@ -81,8 +95,10 @@ class TestGuardar(unittest.TestCase):
 
 class TestEsLibre(unittest.TestCase):
     def test_ac51_distingue_peticiones_libres(self):
-        self.assertTrue(es_libre("libre-001"))
-        for identificador in ("tarifa-envio", "comparar-versiones", "validar-fecha", "librería"):
+        for identificador in ("libre-001", "calcular-envio-005-libre"):
+            with self.subTest(id=identificador):
+                self.assertTrue(es_libre(identificador))
+        for identificador in ("tarifa-envio", "comparar-versiones", "validar-fecha", "librería", "libreta"):
             with self.subTest(id=identificador):
                 self.assertFalse(es_libre(identificador))
 

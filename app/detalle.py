@@ -14,6 +14,17 @@ AYUDA_CONSULTAS = ("Cuántas veces se le pidió una respuesta a la IA: planifica
                    "controles, revisor. Es la medida de costo de la ejecución.")
 
 
+def nombre(ejecucion):
+    """Nombre legible de la función, de la copia de la especificación; si no hay copia, el id."""
+    copia = ejecucion.get("especificacion")
+    return copia["nombre"] if copia else ejecucion["especificacion_id"]
+
+
+def etiqueta(ejecucion):
+    """Título más el nombre de la función, para elegir una ejecución en una lista."""
+    return f"{titulo(ejecucion)} · {nombre(ejecucion)}"
+
+
 def titulo(ejecucion):
     return (f"Ejecución {ejecucion['id']} · {ejecucion['especificacion_id']} · "
             f"{MODOS[ejecucion['modo']]} · {ejecucion['fecha'].replace('T', ' ')}")
@@ -67,9 +78,22 @@ def _revisor(respuesta):
             st.markdown(f"- {problema}")
 
 
+def _especificacion(copia):
+    if copia is None:
+        st.info("Esta ejecución es anterior a la copia de la especificación: no se guardó qué se pidió.")
+        return
+    st.markdown(f"**{copia['nombre']}**")
+    st.code(copia["firma"], language="python")
+    st.markdown(copia["descripcion"])
+    for criterio in copia["criterios"]:
+        st.markdown(f"- **{criterio['id']}** — {criterio['descripcion']}")
+
+
 def _pestanas(ejecucion):
-    nombres = ["Código", "Pruebas", "Salida de pruebas", "Plan", "Revisor", "Reglas"]
-    codigo, pruebas, salida, plan, revisor, reglas = st.tabs(nombres)
+    nombres = ["Especificación", "Código", "Pruebas", "Salida de pruebas", "Plan", "Revisor", "Reglas"]
+    especificacion, codigo, pruebas, salida, plan, revisor, reglas = st.tabs(nombres)
+    with especificacion:
+        _especificacion(ejecucion.get("especificacion"))
     with codigo:
         st.code(ejecucion["codigo"] or "Sin código.", language="python")
     with pruebas:
@@ -98,7 +122,7 @@ def _revision_humana(ejecucion):
         comentario = f": «{decision['comentario']}»" if decision["comentario"] else ""
         st.success(f"{decision['quien']} lo {texto} el {decision['fecha'].replace('T', ' ')}{comentario}")
         return
-    st.warning("Esta ejecución espera tu decisión. Revisa el código, las pruebas y los motivos antes de decidir.")
+    st.warning("Ejecución pendiente de revisión humana. Antes de decidir, conviene revisar el código, las pruebas y los motivos.")
     with st.form(f"decision_{ejecucion['id']}"):
         quien = st.text_input("Quién decide")
         eleccion = st.radio("Decisión", ["Aprobar", "Rechazar"], horizontal=True)
@@ -136,6 +160,8 @@ def mostrar(ejecucion, con_ocultas=False):
     """
     with st.container(border=True):
         st.subheader(titulo(ejecucion))
+        if ejecucion.get("especificacion"):
+            st.markdown(f"**{nombre(ejecucion)}**")
         insignia(ejecucion)
         _motivos(ejecucion)
         _metricas(ejecucion)
