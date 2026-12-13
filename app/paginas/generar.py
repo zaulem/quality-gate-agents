@@ -1,6 +1,8 @@
 """Página Generar: pedir una función nueva, aprobar su especificación y generarla (RN-11, D7)."""
 import streamlit as st
 
+from agentes import asistente
+from agentes.cliente_llm import ErrorClienteIA
 from app import progreso
 from nucleo import solicitudes
 
@@ -40,7 +42,7 @@ def _borrador():
 def _guardar_formulario():
     """Copia el formulario fuera de sus widgets: Streamlit borra el valor de un widget que no se dibuja."""
     ESTADO.gen_copia = {
-        "campos": {c: ESTADO.get(c, "") for c in ("gen_nombre", "gen_firma", "gen_descripcion")},
+        "campos": {c: ESTADO.get(c, "") for c in ("gen_idea", "gen_nombre", "gen_firma", "gen_descripcion")},
         "reglas": [dict(r, texto=ESTADO.get(f"gen_regla_texto_{r['id']}", ""),
                         incluir=ESTADO.get(f"gen_regla_incluir_{r['id']}", True)) for r in ESTADO.gen_reglas],
     }
@@ -86,7 +88,50 @@ def _nueva_peticion():
         del ESTADO[clave]
 
 
+def _pedir_propuesta(tipo):
+    ESTADO.gen_pidiendo = tipo
+
+
+def _asistente():
+    """La frase de la persona; el asistente llena el formulario de abajo (RN-11)."""
+    st.text_area("¿Qué necesitas?", key="gen_idea", height=80,
+                 placeholder="Una función que calcule el costo de un envío según el peso del paquete")
+    hay_propuesta = ESTADO.get("gen_propuesta_hecha", False)
+    if hay_propuesta:
+        st.text_input("¿Qué cambiarías en la propuesta? (opcional)", key="gen_comentario",
+                      placeholder="Por ejemplo: el peso máximo son 30 kg y los precios llevan ITBMS")
+    botones = st.container(horizontal=True)
+    botones.button("Proponer especificación", icon=":material/auto_awesome:", type="secondary",
+                   on_click=_pedir_propuesta, args=("nueva",))
+    if hay_propuesta:
+        botones.button("Pedir otra propuesta", icon=":material/refresh:", on_click=_pedir_propuesta, args=("otra",))
+    st.caption("El asistente solo propone: tú revisas cada regla antes de generar. "
+               "También puedes llenar el formulario a mano.")
+
+    tipo = ESTADO.pop("gen_pidiendo", None)
+    if tipo:
+        with st.spinner("El asistente está redactando la especificación… puede tardar unos segundos."):
+            try:
+                propuesta = asistente.proponer(
+                    ESTADO.get("gen_idea", ""),
+                    comentario=ESTADO.get("gen_comentario") if tipo == "otra" else None,
+                    borrador=_borrador() if tipo == "otra" else None,
+                )
+            except (ErrorClienteIA, ValueError) as error:
+                st.error(f"El asistente no pudo proponer la especificación: {error}")
+                return
+        # Los campos de abajo aún no se dibujan en esta pasada: se pueden llenar.
+        ESTADO.update(gen_nombre=propuesta["nombre"], gen_firma=propuesta["firma"],
+                      gen_descripcion=propuesta["descripcion"], gen_propuesta_hecha=True)
+        ESTADO.gen_reglas = []
+        for regla in propuesta["reglas"]:
+            _agregar_regla(regla["texto"], regla["supuesto"])
+        ESTADO.pop("gen_errores", None)
+        st.rerun()  # para que aparezca el campo de comentario
+
+
 def _formulario():
+    st.divider()
     st.text_input("Nombre de la función", key="gen_nombre", placeholder="Costo de envío por peso")
     st.text_input("Firma", key="gen_firma", placeholder="calcular_envio(peso_kg: float) -> float",
                   help="Nombre de la función, sus parámetros y, si quieres, los tipos. Una sola función.")
@@ -124,10 +169,11 @@ def _especificacion_aprobada():
 
 
 st.header("Generar")
-st.markdown("Describe la función que necesitas y aprueba sus reglas. Tres agentes la escriben con sus pruebas, "
+st.markdown("Describe la función que necesitas, revisa la especificación y aprueba sus reglas. Tres agentes la escriben con sus pruebas, "
             "y un control de calidad sin IA decide si se acepta, se rechaza o necesita tu revisión.")
 
 if ESTADO.gen_fase == "editar":
+    _asistente()
     _formulario()
 elif ESTADO.gen_fase == "ejecutar":
     _especificacion_aprobada()

@@ -11,6 +11,8 @@ from unittest import mock
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from agentes import asistente
+from agentes.cliente_llm import ErrorClienteIA
 from mcp_server import cliente
 from nucleo import base_datos, orquestador, solicitudes
 
@@ -331,6 +333,42 @@ class TestGenerar(BaseInterfaz):
         self.sin_errores(app)
         self.assertTrue(any("Claude no respondió" in e.value for e in app.error))
         self.assertIn("Generar de nuevo", [b.label for b in app.button])
+
+    def test_ac60_el_asistente_llena_el_formulario_y_marca_los_supuestos(self):
+        propuesta = {"nombre": "Doble de un número", "firma": "doble(x: int) -> int",
+                     "descripcion": "Devuelve el doble del número recibido.",
+                     "reglas": [{"texto": "Devuelve x + x.", "supuesto": False},
+                                {"texto": "Si x pasa de 1000, lanza ValueError.", "supuesto": True}]}
+        with mock.patch.object(asistente, "proponer", return_value=propuesta) as proponer:
+            app = self.pagina("generar")
+            app.text_area(key="gen_idea").input("Una función que duplique un número")
+            boton(app, "Proponer especificación").click().run()
+            self.sin_errores(app)
+            self.assertEqual(proponer.call_args.args, ("Una función que duplique un número",))
+            self.assertEqual(app.text_input(key="gen_firma").value, "doble(x: int) -> int")
+            reglas = [t.value for t in app.text_input if t.key.startswith("gen_regla_texto_")]
+            self.assertEqual(reglas, ["Devuelve x + x.", "Si x pasa de 1000, lanza ValueError."])
+            self.assertEqual(sum("Valor supuesto" in c.value for c in app.caption), 1)
+
+            app.text_input(key="gen_comentario").input("El límite es 500")
+            boton(app, "Pedir otra propuesta").click().run()
+            self.sin_errores(app)
+            self.assertEqual(proponer.call_args.kwargs["comentario"], "El límite es 500")
+            self.assertEqual(proponer.call_args.kwargs["borrador"]["reglas"],
+                             ["Devuelve x + x.", "Si x pasa de 1000, lanza ValueError."])
+
+            boton(app, "Aprobar y generar").click().run()
+        self.sin_errores(app)
+        self.assertEqual(self.llamadas, [("libre-001", "con_controles")])
+
+    def test_ac60_si_el_asistente_falla_el_formulario_no_cambia(self):
+        with mock.patch.object(asistente, "proponer", side_effect=ErrorClienteIA("tiempo límite")):
+            app = llenar(self.pagina("generar"))
+            app.text_area(key="gen_idea").input("Una función que duplique un número")
+            boton(app, "Proponer especificación").click().run()
+        self.sin_errores(app)
+        self.assertTrue(any("tiempo límite" in e.value for e in app.error))
+        self.assertEqual(app.text_input(key="gen_firma").value, "doble(x: int) -> int")
 
     def test_ac62_el_historial_marca_las_peticiones_libres(self):
         ejecucion(especificacion_id="libre-001", ocultas_total=None, ocultas_fallidas=None)
