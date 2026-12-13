@@ -96,6 +96,7 @@ Ambos modos usan la misma especificación y el mismo modelo.
 - **Tiempo total:** desde que se pide la especificación hasta el veredicto. No incluye las pruebas ocultas, que son parte del experimento y no del uso real, ni el tiempo de la revisión humana, cuyo costo se refleja en el porcentaje de revisión humana.
 - **Pruebas ocultas fallidas:** cuentan los fallos y los errores. Si el código no carga o excede el tiempo límite con las pruebas ocultas, todas cuentan como fallidas; el total se obtiene leyendo los nombres de las pruebas, sin ejecutarlas.
 - Una especificación sin pruebas ocultas deja esos datos nulos y no cuenta para los defectos escapados.
+- **Solo entran en la comparación las especificaciones del catálogo.** Las ejecuciones de peticiones libres (RN-11) no tienen pruebas ocultas, no se cuentan en ninguna métrica de la comparación y se muestran en el historial como "fuera de la comparación".
 
 ## RN-09. Seguridad de la ejecución
 
@@ -111,6 +112,26 @@ Ambos modos usan la misma especificación y el mismo modelo.
 - Las ejecuciones con error **no cuentan en la comparación** (RN-08), para no mezclar fallos de la herramienta con defectos del código; se informan aparte, como número de ejecuciones fallidas.
 - Esta regla aplica en los dos modos, con y sin controles.
 
+## RN-11. Peticiones libres
+
+La persona puede pedir una función que no está en el catálogo. El flujo es el mismo, con estas reglas:
+
+- **La especificación nace de la petición.** Un asistente de IA propone nombre, firma, descripción y reglas a partir de una frase (o la persona las escribe a mano en el formulario). La persona corrige, quita, agrega y aprueba cada regla. Solo lo aprobado se guarda y se ejecuta.
+- **El asistente no es uno de los tres agentes ni decide nada.** Solo redacta una propuesta. Qué es correcto lo decide la persona al aprobar las reglas, y el veredicto sigue siendo del control de calidad determinista. Si una regla fija un valor que la persona no dio (un precio, un límite), el asistente la marca como **valor supuesto** para que la persona la confirme o la corrija.
+- **Siempre con controles.** El modo sin controles solo existe para la comparación.
+- **Sin pruebas ocultas:** los datos de pruebas ocultas quedan nulos (RN-08) y la ejecución queda fuera de la comparación. Por eso un "defecto escapado" no se puede medir en estas ejecuciones; la evidencia es la de los controles (pruebas, cobertura, mutación, revisor y reglas).
+- **Validación antes de guardar** (determinista, sin IA):
+  - `nombre`: de 3 a 80 caracteres.
+  - `firma`: debe ser la firma de una sola función de Python que se pueda leer con `ast` (`def <firma>: ...`), con nombre válido y que no sea palabra reservada; hasta 200 caracteres.
+  - `descripcion`: de 10 a 1000 caracteres.
+  - Reglas incluidas: de 1 a 15, de 5 a 400 caracteres cada una.
+  - La idea que se envía al asistente: de 5 a 1000 caracteres.
+- **Identificador y módulo:** `libre-001`, `libre-002`… consecutivos, y el módulo se llama `libre_001.py`, `libre_002.py`… Se deriva del identificador y no del nombre de la función, porque un módulo con nombre de la biblioteca estándar taparía a la biblioteca dentro del sandbox. El texto escrito por la persona nunca se usa para armar rutas de archivo.
+- **Cada aprobación crea una solicitud nueva** (nuevo identificador), para que las ejecuciones anteriores sigan apuntando a la especificación con que se corrieron.
+- **Tras un rechazo o un error**, la persona puede **generar de nuevo** (misma solicitud, ejecución nueva desde cero) o **ajustar la especificación** (vuelve al formulario con sus datos; al aprobar se crea una solicitud nueva). No hay reintento automático con los motivos del rechazo: queda como trabajo futuro, porque cambia el flujo lineal (RN-02) y la comparación.
+- **Consultas a la IA:** la del asistente ocurre antes de la ejecución y no se suma al `llamadas_modelo` de la ejecución, que sigue contando planificador, implementador y revisor.
+- Si el asistente falla, se muestra el error y no se guarda nada.
+
 ## Registro de cambios
 
 | Fecha | Cambio | Motivo |
@@ -121,3 +142,4 @@ Ambos modos usan la misma especificación y el mismo modelo.
 | 2026-12-09 | RN-03: limitación de la trazabilidad por nombre | Documentar qué capas cubren el contenido de las pruebas |
 | 2026-12-09 | RN-05: rechazo seguro. RN-08: qué mide el tiempo total, cómo cuentan las pruebas ocultas y especificaciones sin ellas | Diseño del orquestador: no medir lo que ya no cambia el veredicto, no dejar sin definir el código que no carga |
 | 2026-12-09 | RN-08: rechazo de código correcto | La primera corrida real rechazó código correcto por una prueba mal escrita; la comparación debe mostrar también ese costo |
+| 2026-12-13 | RN-11: peticiones libres. RN-08: solo el catálogo entra en la comparación | El sistema solo aceptaba las 3 especificaciones del catálogo; la persona usuaria espera pedir una función propia y ver cómo pasa por los controles |

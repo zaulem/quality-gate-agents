@@ -11,16 +11,19 @@ Qué piezas forman la herramienta, cómo se comunican, con qué herramientas se 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | v1 | 2026-11-30 | Diseño inicial, con el orquestador como centro |
+| v2 | pendiente | Se agregan el asistente de especificaciones y las solicitudes libres (D7); se publica con el diagrama final |
 
-Las decisiones de la sección 5 no agregan ni quitan componentes del diagrama, así que la v1 sigue vigente. Si un cambio de herramienta altera los componentes, se publica la v2 y se anota aquí.
+Las decisiones D1 a D6 no agregan ni quitan componentes del diagrama; la D7 sí (asistente y solicitudes libres), y por eso hace falta la v2. Si un cambio de herramienta altera los componentes, se publica la v2 y se anota aquí.
 
 ## 2. Componentes
 
 | Componente | Tipo | Responsabilidad | Carpeta |
 |---|---|---|---|
-| Sitio web | Propio, sin IA | Elegir la especificación, ejecutar, ver resultados y aprobar o rechazar | `app/` |
+| Sitio web | Propio, sin IA | Pedir una función (formulario y aprobación de la especificación), correr el experimento de la comparación, ver resultados y aprobar o rechazar | `app/` |
 | Orquestador | Propio, sin IA | Coordinar el flujo; es el único que habla con todos los componentes | `nucleo/` |
-| Servidor MCP | Propio, solo lectura | Entregar las especificaciones aprobadas del catálogo | `mcp_server/`, `catalogo/` |
+| Servidor MCP | Propio, solo lectura | Entregar las especificaciones aprobadas: las del catálogo y las peticiones libres aprobadas | `mcp_server/`, `catalogo/`, `solicitudes/` |
+| Asistente de especificaciones | IA | Proponer una especificación a partir de una frase; no decide nada y no es uno de los tres agentes (D7) | `agentes/` |
+| Solicitudes libres | Propio, sin IA | Validar y guardar las peticiones libres aprobadas | `nucleo/` |
 | Agente Planificador | IA | Convertir la especificación en un plan con criterios de aceptación | `agentes/` |
 | Agente Implementador | IA | Escribir las pruebas y el código | `agentes/` |
 | Agente Revisor | IA | Evaluar el resultado contra la especificación y las mediciones; devuelve JSON con formato fijo | `agentes/` |
@@ -33,7 +36,7 @@ Las decisiones de la sección 5 no agregan ni quitan componentes del diagrama, a
 
 ## 3. Flujo
 
-1. El desarrollador elige una especificación en el sitio web.
+1. El desarrollador elige una especificación en el sitio web, o describe una función nueva y aprueba la especificación que propone el asistente (D7).
 2. El sitio pide al orquestador que ejecute.
 3. El orquestador obtiene la especificación del servidor MCP.
 4. El orquestador pide el plan al planificador.
@@ -134,6 +137,13 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 - **Pruebas ocultas en pantalla:** no se muestran al terminar una ejecución, porque no influyen en el veredicto. Se ven en el Historial, con una explicación, y en la Comparación, que es donde se usan.
 - **Comparación legible:** la página explica qué se compara, abre con una conclusión en una frase calculada con los datos, muestra una tabla por especificación, lista las corridas problemáticas (defectos escapados y rechazos de código correcto) con acceso a su detalle, y avisa si hay pocas corridas o si están desbalanceadas entre modos.
 
+### D7. Modo libre: petición escrita por la persona, con un asistente que propone la especificación
+- **Fecha:** 2026-12-13
+- **Decisión:** la página principal, "Generar", permite pedir una función nueva. La persona escribe una frase, el asistente propone nombre, firma, descripción y reglas, la persona corrige y aprueba cada regla, y se guarda como especificación libre en `solicitudes/`. El servidor MCP la sirve junto al catálogo y el orquestador la ejecuta como cualquier otra, siempre con controles. El formulario también se puede llenar a mano, sin asistente. La página "Experimento" conserva el catálogo y los dos modos para la comparación; Historial y Comparación siguen igual, y la Comparación solo cuenta el catálogo.
+- **Motivo:** la herramienta solo aceptaba las 3 especificaciones del catálogo, y la persona usuaria espera pedir una función propia. El catálogo se queda como banco de pruebas, porque medir defectos escapados exige pruebas ocultas escritas de antemano.
+- **Por qué el asistente no rompe el diseño:** antes se descartó que una IA convirtiera la idea en especificación porque se calificaría su propia tarea. Aquí solo redacta una propuesta: la persona aprueba las reglas (que definen qué es correcto) y el veredicto lo sigue dando el control determinista. Es un componente aparte de los tres agentes del tema.
+- **Efecto:** el servidor MCP sigue siendo de solo lectura (la aplicación escribe en `solicitudes/`, no el servidor). Las ejecuciones libres no tienen pruebas ocultas y quedan fuera de la comparación (RN-08, RN-11). Si se usa el asistente, hay una consulta más a la IA antes de empezar la ejecución; no cuenta en `llamadas_modelo`. Reglas en RN-11 y formatos en `api.md` §9 y §10.
+
 ### Decisiones registradas en otras specs
 
 | Decisión | Dónde |
@@ -156,6 +166,7 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 ├── specs/                    # outcome, architecture, business-rules,
 │                             # acceptance-criteria, data-model, api
 ├── catalogo/                 # especificaciones de ejemplo que sirve el MCP
+├── solicitudes/              # peticiones libres aprobadas (se crea al usar el modo libre, fuera de git)
 ├── pruebas_ocultas/          # pruebas independientes por especificación
 ├── skills/                   # criterios del implementador y del revisor
 ├── mcp_server/               # servidor MCP de solo lectura

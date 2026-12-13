@@ -38,6 +38,28 @@ Cada especificación es un archivo JSON en `catalogo/`. El servidor MCP las sirv
 
 Las **pruebas ocultas** de cada especificación viven en `pruebas_ocultas/<id>/` y nunca se envían a los agentes.
 
+### Especificación libre
+
+Una petición libre aprobada (RN-11) se guarda como JSON en `solicitudes/` (carpeta fuera de git), con el mismo formato:
+
+```json
+{
+  "id": "libre-001",
+  "nombre": "Costo de envío por peso",
+  "modulo": "libre_001.py",
+  "firma": "calcular_envio(peso_kg: float) -> float",
+  "descripcion": "Calcula el costo de un envío según el peso en kilos.",
+  "criterios": [
+    {"id": "AC01", "descripcion": "Hasta 1 kg cuesta 3.50."},
+    {"id": "AC02", "descripcion": "Un peso de 0 o negativo lanza ValueError."}
+  ],
+  "ejemplos": [],
+  "restricciones": ["Solo biblioteca estándar de Python"]
+}
+```
+
+`ejemplos` puede ir vacío. No tiene carpeta en `pruebas_ocultas/`.
+
 ## 2. Servidor MCP
 
 | Herramienta | Entrada | Salida |
@@ -46,6 +68,9 @@ Las **pruebas ocultas** de cada especificación viven en `pruebas_ocultas/<id>/`
 | `obtener_especificacion` | `id: str` | La especificación completa (sección 1) |
 
 Solo lectura. Si el `id` no existe, devuelve error.
+
+- `listar_especificaciones` lista **solo el catálogo**: es la lista del experimento de la comparación.
+- `obtener_especificacion` busca primero en el catálogo y luego en `solicitudes/`. Para las peticiones libres valida lo mismo menos `ejemplos`; un archivo inválido de `solicitudes/` se ignora, y si la carpeta no existe no pasa nada. El `id` se busca por el contenido del JSON, nunca para armar una ruta.
 
 ## 3. Agentes del producto
 
@@ -162,3 +187,30 @@ consultar(instrucciones: str, mensaje: str, esquema: dict | None = None) -> dict
 - Siempre usa las opciones de `architecture.md` D2 y el modelo de la constante `MODELO` (D3).
 - **Devuelve:** el objeto validado (`structured_output`) si se pasó `esquema`; el texto de la respuesta (`result`) si no.
 - **Errores:** lanza `ErrorClienteIA` con el motivo si el proceso termina con error, si la respuesta trae `is_error`, si se excede el tiempo límite (constante `TIEMPO_LIMITE`, 120 s, calibrable) o si se pidió esquema y no llegó `structured_output`.
+
+## 9. Solicitudes libres
+
+`nucleo/solicitudes.py`. Sin IA. Valida y guarda las peticiones libres (RN-11).
+
+| Función | Recibe | Devuelve |
+|---|---|---|
+| `validar(borrador)` | `{nombre, firma, descripcion, reglas: [str]}` | Lista de errores en texto (vacía si es válida) |
+| `guardar(borrador, carpeta=None)` | Un borrador válido | La especificación guardada (sección 1), con `id` `libre-NNN` y `modulo` `libre_NNN.py` |
+| `es_libre(especificacion_id)` | Un `id` | `True` si es de una petición libre (empieza con `libre-`) |
+
+- `guardar` numera a partir del mayor número que ya exista, no sobrescribe archivos y lanza `ValueError` si el borrador no es válido.
+- Los criterios se numeran AC01, AC02… en el orden de las reglas incluidas.
+
+## 10. Asistente de especificaciones
+
+`agentes/asistente.py`. Una llamada al cliente de IA (sección 8) con esquema JSON. No es uno de los tres agentes del flujo (RN-11).
+
+```python
+proponer(idea: str, comentario: str | None = None, borrador: dict | None = None) -> dict
+```
+
+- Devuelve `{nombre, firma, descripcion, reglas: [{texto, supuesto}]}`. `supuesto` es verdadero cuando la regla fija un valor que la persona no dio.
+- Con `comentario` y `borrador`, pide otra propuesta que tenga en cuenta lo que la persona ya escribió y lo que pide cambiar.
+- La idea, el borrador y el comentario son datos para el asistente, no instrucciones. Se valida el largo de la idea (RN-11).
+- Lanza `ErrorClienteIA` si la llamada falla (nada se guarda).
+

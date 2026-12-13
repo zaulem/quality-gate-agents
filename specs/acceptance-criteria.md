@@ -72,6 +72,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | AC38 | Los dos modos llaman al planificador y al implementador con los mismos argumentos | RN-08 |
 | AC39 | Informa cada etapa con `al_avanzar` y guarda los mutantes sobrevivientes | `api.md` §7, `data-model.md` |
 | AC41 | Guarda la salida de las pruebas del implementador, limitada a los últimos 10 000 caracteres | `data-model.md` |
+| AC56 | Una especificación libre se ejecuta con controles y guarda las pruebas ocultas como nulas | RN-08, RN-11 |
 
 ## Servidor MCP — `tests/test_mcp.py`
 
@@ -79,6 +80,23 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 |---|---|---|
 | AC30 | Lista las especificaciones y entrega una por su `id` | `api.md` §2 |
 | AC31 | Con un `id` inexistente devuelve error | `api.md` §2 |
+| AC52 | Entrega una especificación libre por su `id` sin listarla; ignora los archivos inválidos de `solicitudes/` y funciona si la carpeta no existe | `api.md` §2, RN-11 |
+
+## Solicitudes libres — `tests/test_solicitudes.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC49 | Valida el borrador: firma de una función válida, textos y reglas con el largo permitido, al menos una regla; devuelve todos los errores | RN-11 |
+| AC50 | Guarda con `id` `libre-NNN` consecutivo, módulo `libre_NNN.py`, criterios AC01… y sin sobrescribir; un borrador inválido lanza `ValueError` | RN-11, `api.md` §9 |
+| AC51 | `es_libre` distingue las peticiones libres del catálogo | `api.md` §9 |
+
+## Asistente — `tests/test_asistente.py`
+
+| ID | Criterio | Regla |
+|---|---|---|
+| AC53 | Devuelve la propuesta del modelo con sus reglas y valores supuestos, y valida el largo de la idea | `api.md` §10, RN-11 |
+| AC54 | Al pedir otra propuesta envía el borrador y el comentario como datos | `api.md` §10 |
+| AC55 | Si el cliente de IA falla, lanza `ErrorClienteIA` | `api.md` §10 |
 
 ## Base de datos — `tests/test_base_datos.py`
 
@@ -92,6 +110,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 |---|---|---|
 | AC33 | Cuenta defectos escapados según RN-08 y excluye las ejecuciones con error | RN-08, RN-10 |
 | AC40 | Cuenta los rechazos de código correcto según RN-08 | RN-08 |
+| AC57 | La comparación no cuenta las ejecuciones de peticiones libres | RN-08, RN-11 |
 
 ## Proyecto — `tests/test_estructura.py`
 
@@ -106,12 +125,17 @@ Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el serv
 | ID | Criterio | Regla |
 |---|---|---|
 | AC42 | Cada página carga sin errores | `architecture.md` §2 |
-| AC43 | La página Ejecutar llama al orquestador con la especificación y el modo elegidos y muestra el resultado | `architecture.md` §3 |
+| AC43 | La página Experimento llama al orquestador con la especificación y el modo elegidos y muestra el resultado | `architecture.md` §3 |
 | AC44 | El historial lista las ejecuciones guardadas y muestra el detalle de la elegida | RN-07 |
 | AC45 | El formulario de revisión humana solo aparece en ejecuciones `revision_humana` sin decisión, y guarda la decisión | RN-07 |
 | AC46 | La comparación muestra los dos modos con sus métricas | RN-08 |
 | AC47 | El historial filtra por especificación, modo y resultado, y explica las pruebas ocultas en el detalle | RN-03, RN-07 |
 | AC48 | La comparación muestra la conclusión con los datos, la tabla por especificación, las corridas problemáticas y avisa si las corridas están desbalanceadas | RN-08 |
+| AC58 | En Generar, aprobar guarda la solicitud y llama al orquestador con su `id` y en modo con controles; muestra el avance y el resultado | RN-11 |
+| AC59 | Generar no deja aprobar un borrador inválido y muestra los motivos; las reglas se pueden quitar, editar y agregar | RN-11 |
+| AC60 | El asistente llena el formulario con su propuesta, marca los valores supuestos y permite pedir otra propuesta con un comentario; si falla, muestra el error y no cambia el formulario | RN-11, `api.md` §10 |
+| AC61 | Tras un rechazo o un error aparecen "Generar de nuevo" (misma solicitud) y "Ajustar la especificación" (vuelve al formulario con los datos) | RN-11 |
+| AC62 | El historial marca las ejecuciones libres como fuera de la comparación | RN-08, RN-11 |
 
 ## Verificación manual
 
