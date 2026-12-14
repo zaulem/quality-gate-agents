@@ -123,13 +123,17 @@ def _revision_humana(ejecucion):
         st.success(f"{decision['quien']} lo {texto} el {decision['fecha'].replace('T', ' ')}{comentario}")
         return
     st.warning("Ejecución pendiente de revisión humana. Antes de decidir, conviene revisar el código, las pruebas y los motivos.")
+    sin_mutacion = any(r["regla"] == "RN-05.11" and r["resultado"] == "no_cumple"
+                       for r in ejecucion["reglas_evaluadas"] or [])
+    if sin_mutacion:
+        st.info("Revisar en la pestaña Pruebas que cada regla tenga una prueba que compruebe un resultado concreto.")
     with st.form(f"decision_{ejecucion['id']}"):
-        quien = st.text_input("Quién decide")
+        quien = st.text_input("Quién decide :small[(ingrese su nombre o correo)]")
         eleccion = st.radio("Decisión", ["Aprobar", "Rechazar"], horizontal=True)
         comentario = st.text_area("Comentario (opcional)")
         if st.form_submit_button("Guardar decisión", type="primary"):
             if not quien.strip():
-                st.error("Escribe quién toma la decisión.")
+                st.error("Falta indicar quién toma la decisión.")
                 return
             orquestador.registrar_decision(
                 ejecucion["id"], "aprobado" if eleccion == "Aprobar" else "rechazado",

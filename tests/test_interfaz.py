@@ -170,6 +170,19 @@ class TestHistorial(BaseInterfaz):
         self.assertIsNone(base_datos.obtener_ejecucion(pendiente)["decision_humana"])
 
 
+    def test_ac68_indica_que_revisar_si_la_mutacion_no_es_medible(self):
+        sin_mutacion = ejecucion(veredicto="revision_humana", mutantes_total=0, mutantes_detectados=0, mutacion=None,
+                                 reglas_evaluadas=[{"regla": "RN-05.11", "resultado": "no_cumple", "detalle": "x"}])
+        otra = ejecucion(veredicto="revision_humana")
+        app = self.pagina("historial")
+        app.selectbox(key="ejecucion_elegida").set_value(sin_mutacion).run()
+        self.sin_errores(app)
+        self.assertTrue(any("pestaña Pruebas" in i.value for i in app.info))
+        self.assertIn("ingrese su nombre o correo", app.text_input[0].label)
+        app.selectbox(key="ejecucion_elegida").set_value(otra).run()
+        self.assertFalse(any("pestaña Pruebas" in i.value for i in app.info))
+
+
 class TestComparacion(BaseInterfaz):
     def test_ac46_muestra_los_dos_modos(self):
         ejecucion(veredicto="rechazado", ocultas_fallidas=0)
