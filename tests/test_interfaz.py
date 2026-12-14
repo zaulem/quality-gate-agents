@@ -298,6 +298,16 @@ class TestGenerar(BaseInterfaz):
         self.assertEqual(app.text_input(key="gen_firma").value, "")
         self.assertIn("Aprobar y generar", [b.label for b in app.button])
 
+    def test_ac67_un_segundo_aprobar_con_una_ejecucion_en_curso_no_hace_nada(self):
+        app = llenar(self.pagina("generar"))
+        # El formulario sigue en pantalla, pero ya hay una ejecución en curso de otra solicitud.
+        app.session_state["gen_fase"] = "ejecutar"
+        app.session_state["gen_solicitud"] = dict(ESPECIFICACION, id="doble-001-libre")
+        boton(app, "Aprobar y generar").click().run()
+        self.sin_errores(app)
+        self.assertFalse(solicitudes.CARPETA_SOLICITUDES.exists())  # no se guardó otra
+        self.assertEqual(self.llamadas, [("doble-001-libre", "con_controles")])  # sigue la misma
+
     def test_ac59_no_aprueba_un_borrador_invalido(self):
         app = llenar(self.pagina("generar"), firma="esto no es una firma")
         boton(app, "Aprobar y generar").click().run()

@@ -60,6 +60,9 @@ def _restaurar_formulario():
 
 
 def _aprobar():
+    # Un segundo clic llega aunque ya haya una ejecución en curso: no se guarda otra solicitud (AC67).
+    if ESTADO.gen_fase != "editar":
+        return
     borrador = _borrador()
     errores = solicitudes.validar(borrador)
     if errores:
@@ -72,6 +75,8 @@ def _aprobar():
 
 
 def _iniciar_ejecucion():
+    if ESTADO.gen_fase == "ejecutar":  # ya hay una en curso (AC67)
+        return
     progreso.limpiar(PREFIJO)
     ESTADO.gen_fase = "ejecutar"
 
@@ -98,8 +103,7 @@ def _asistente():
                  placeholder="Una función que calcule el costo de un envío según el peso del paquete")
     hay_propuesta = ESTADO.get("gen_propuesta_hecha", False)
     if hay_propuesta:
-        st.text_input("¿Qué cambiarías en la propuesta? (opcional)", key="gen_comentario",
-                      placeholder="Por ejemplo: el peso máximo son 30 kg y los precios llevan ITBMS")
+        st.text_input("¿Qué cambiarías en la propuesta? (opcional)", key="gen_comentario")
     botones = st.container(horizontal=True)
     botones.button("Proponer especificación", icon=":material/auto_awesome:", type="secondary",
                    on_click=_pedir_propuesta, args=("nueva",))
@@ -173,10 +177,17 @@ st.header("Generar")
 st.markdown("Describe la función que necesitas, revisa la especificación y aprueba sus reglas. Tres agentes la escriben con sus pruebas, "
             "y un control de calidad sin IA decide si se acepta, se rechaza o pasa a revisión humana.")
 
+# El formulario y el resultado se dibujan dentro de `zona`. Mientras dura la ejecución, Streamlit
+# deja a la vista (atenuado, pero clicable) lo que la pasada anterior dibujó y esta aún no
+# reemplazó. Un contenedor nuevo no basta: conserva el contenido anterior. Un elemento vacío
+# en ese lugar sí lo quita (AC67; comprobado en el navegador con Streamlit 1.68).
+zona = st.empty()
 if ESTADO.gen_fase == "editar":
-    _asistente()
-    _formulario()
+    with zona.container():
+        _asistente()
+        _formulario()
 elif ESTADO.gen_fase == "ejecutar":
+    zona.empty()
     _especificacion_aprobada()
     try:
         progreso.correr(ESTADO.gen_solicitud["id"], MODO, prefijo=PREFIJO)
@@ -184,15 +195,16 @@ elif ESTADO.gen_fase == "ejecutar":
         ESTADO.gen_fase = "resultado"
     st.rerun()
 else:
-    # Arriba también, para empezar otra sin desplazarse hasta el final (AC66).
-    st.button("Nueva petición", key="gen_nueva_arriba", icon=":material/add_circle:", on_click=_nueva_peticion)
-    _especificacion_aprobada()
-    ejecucion = progreso.mostrar_resultado(prefijo=PREFIJO)
-    fallo = ejecucion is None or ejecucion["estado"] == "error" or ejecucion["veredicto"] == "rechazado"
-    botones = st.container(horizontal=True)
-    if fallo:
-        botones.button("Generar de nuevo", icon=":material/refresh:", on_click=_iniciar_ejecucion,
-                       help="La misma especificación, desde cero: la IA escribe distinto cada vez.")
-        botones.button("Ajustar la especificación", icon=":material/edit:", on_click=_ajustar,
-                       help="Vuelve al formulario con los mismos datos; al aprobar se crea una solicitud nueva.")
-    botones.button("Nueva petición", icon=":material/add_circle:", on_click=_nueva_peticion)
+    with zona.container():
+        # Arriba también, para empezar otra sin desplazarse hasta el final (AC66).
+        st.button("Nueva petición", key="gen_nueva_arriba", icon=":material/add_circle:", on_click=_nueva_peticion)
+        _especificacion_aprobada()
+        ejecucion = progreso.mostrar_resultado(prefijo=PREFIJO)
+        fallo = ejecucion is None or ejecucion["estado"] == "error" or ejecucion["veredicto"] == "rechazado"
+        botones = st.container(horizontal=True)
+        if fallo:
+            botones.button("Generar de nuevo", icon=":material/refresh:", on_click=_iniciar_ejecucion,
+                           help="La misma especificación, desde cero: la IA escribe distinto cada vez.")
+            botones.button("Ajustar la especificación", icon=":material/edit:", on_click=_ajustar,
+                           help="Vuelve al formulario con los mismos datos; al aprobar se crea una solicitud nueva.")
+        botones.button("Nueva petición", icon=":material/add_circle:", on_click=_nueva_peticion)
