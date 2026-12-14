@@ -81,6 +81,8 @@ Cada veredicto guarda la lista de reglas que se cumplieron o fallaron, para most
 
 Ambos modos usan la misma especificación y el mismo modelo.
 
+- **Un solo modelo por comparación.** Cada ejecución guarda el modelo con que se hizo, y la comparación usa solo las del modelo configurado (`MODELO` en `agentes/cliente_llm.py`). Si se cambia de modelo, las corridas anteriores no se mezclan en los promedios: siguen en el historial.
+
 | Modo | Etapas | Resultado |
 |---|---|---|
 | **Sin controles** | Planificador + implementador | Se acepta tal cual |
@@ -130,7 +132,7 @@ La persona puede pedir una función que no está en el catálogo. El flujo es el
   - Identificador: `es-mayor-de-edad-005-libre` (minúsculas con guiones, número y la palabra `libre` al final).
   - Módulo: `es_mayor_de_edad_005.py`.
   - El número hace único cada pedido y evita que un módulo tape la biblioteca estándar dentro del sandbox (una función `json` genera `json_005.py`, no `json.py`).
-  - El nombre sale de la firma ya validada con `ast`: las tildes y la ñ se convierten (`año` → `ano`), lo que no sea letra, número o guion bajo se quita, se recorta a 40 caracteres y, si no queda nada usable, se usa `funcion`. El texto escrito por la persona nunca arma rutas de archivo.
+  - El nombre sale de la firma ya validada con `ast`: las tildes y la ñ se convierten (`año` → `ano`), lo que no sea letra, número o guion bajo se quita, se recorta a 40 caracteres y, si no queda nada usable, se usa `funcion`. Si el nombre empieza con un número o con `test`, se le antepone `funcion_` (`test_clave` → `funcion_test_clave_005.py`): el sandbox trata los archivos `test_*.py` como pruebas. El texto escrito por la persona nunca arma rutas de archivo.
   - La numeración es una sola para todas las peticiones libres y sigue a las anteriores.
 - **Cómo se reconoce una petición libre:** su identificador termina en `-libre`, o empieza con `libre-` (las primeras peticiones, guardadas con el formato anterior `libre-001`). El catálogo rechaza identificadores con cualquiera de esas formas, para que nunca se confundan.
 - **En la interfaz:** el Historial explica en su descripción que los identificadores con «libre» son funciones creadas desde Generar y no entran en la Comparación; Generar muestra con qué identificador se guardó cada petición; la Comparación lo recuerda en "Cómo leer esta comparación".

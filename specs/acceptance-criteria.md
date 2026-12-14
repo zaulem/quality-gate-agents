@@ -81,14 +81,14 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 |---|---|---|
 | AC30 | Lista las especificaciones y entrega una por su `id` | `api.md` §2 |
 | AC31 | Con un `id` inexistente devuelve error | `api.md` §2 |
-| AC52 | Entrega una especificación libre por su `id` sin listarla; ignora los archivos inválidos de `solicitudes/` y funciona si la carpeta no existe; el catálogo no admite identificadores con forma de petición libre | `api.md` §2, RN-11 |
+| AC52 | Entrega una especificación libre por su `id` sin listarla; ignora los archivos inválidos de `solicitudes/` (también si un criterio no tiene `id` o `descripcion`) y funciona si la carpeta no existe; el catálogo no admite identificadores con forma de petición libre | `api.md` §2, RN-11 |
 
 ## Solicitudes libres — `tests/test_solicitudes.py`
 
 | ID | Criterio | Regla |
 |---|---|---|
 | AC49 | Valida el borrador: firma de una función válida, textos y reglas con el largo permitido, al menos una regla; devuelve todos los errores | RN-11 |
-| AC50 | Guarda con `id` `<funcion>-NNN-libre` y módulo `<funcion>_NNN.py` tomados de la firma (tildes convertidas, largo recortado), número consecutivo que sigue también al formato anterior, criterios AC01… y sin sobrescribir; un borrador inválido lanza `ValueError` | RN-11, `api.md` §9 |
+| AC50 | Guarda con `id` `<funcion>-NNN-libre` y módulo `<funcion>_NNN.py` tomados de la firma (tildes convertidas, largo recortado, prefijo `funcion_` si empieza con número o con `test`), número consecutivo que sigue también al formato anterior, criterios AC01… y sin sobrescribir; un borrador inválido lanza `ValueError` | RN-11, `api.md` §9 |
 | AC51 | `es_libre` distingue las peticiones libres (`-libre` al final o `libre-` al inicio) del catálogo | `api.md` §9 |
 
 ## Asistente — `tests/test_asistente.py`
@@ -104,7 +104,7 @@ Los nombres de los archivos de prueba son los previstos; si cambian al programar
 | ID | Criterio | Regla |
 |---|---|---|
 | AC32 | Guarda y lee una ejecución conservando los nulos | `data-model.md` |
-| AC63 | Guarda y lee la copia de la especificación; al abrir una base anterior agrega la columna vacía sin perder datos | `data-model.md` |
+| AC63 | Guarda y lee la copia de la especificación; al abrir una base anterior agrega la columna vacía sin perder datos, aunque otra conexión la agregue al mismo tiempo | `data-model.md` |
 
 ## Comparación — `tests/test_metricas.py`
 
@@ -132,6 +132,9 @@ Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el serv
 | AC45 | El formulario de revisión humana solo aparece en ejecuciones `revision_humana` sin decisión, y guarda la decisión | RN-07 |
 | AC68 | Si la revisión humana se debe a la mutación no medible (RN-05.11), la página indica qué revisar; el campo "Quién decide" explica qué ingresar | RN-05, RN-07 |
 | AC46 | La comparación muestra los dos modos con sus métricas | RN-08 |
+| AC69 | La comparación usa solo las ejecuciones del modelo configurado; las de otro modelo no entran en las métricas | RN-08 |
+| AC70 | En Experimento, al cambiar la especificación o el modo desaparece el resultado o error de la ejecución anterior | D6 |
+| AC71 | En una petición libre, el avance no anuncia una medición para la comparación: indica que no hay pruebas ocultas | RN-11 |
 | AC47 | El historial filtra por especificación, modo y resultado, y explica las pruebas ocultas en el detalle | RN-03, RN-07 |
 | AC48 | La comparación muestra la conclusión con los datos, la tabla por especificación, las corridas problemáticas y avisa si las corridas están desbalanceadas | RN-08 |
 | AC58 | En Generar, aprobar guarda la solicitud y llama al orquestador con su `id` y en modo con controles; muestra el avance y el resultado | RN-11 |
