@@ -70,7 +70,7 @@ Una petición libre aprobada (RN-11) se guarda como JSON en `solicitudes/` (carp
 Solo lectura. Si el `id` no existe, devuelve error.
 
 - `listar_especificaciones` lista **solo el catálogo**: es la lista del experimento de la comparación.
-- `obtener_especificacion` busca primero en el catálogo y luego en `solicitudes/`. Para las peticiones libres valida lo mismo menos `ejemplos`, y que el `id` tenga forma de petición libre (RN-11); un archivo inválido de `solicitudes/` se ignora, y si la carpeta no existe no pasa nada. El catálogo, en cambio, no puede tener identificadores con esa forma: si los tiene, el servidor no arranca. El `id` se busca por el contenido del JSON, nunca para armar una ruta.
+- `obtener_especificacion` busca primero en el catálogo y luego en `solicitudes/`. Para las peticiones libres valida lo mismo menos `ejemplos` (también que cada criterio tenga `id` y `descripcion`), y que el `id` tenga forma de petición libre (RN-11); un archivo inválido de `solicitudes/` se ignora, y si la carpeta no existe no pasa nada. El catálogo, en cambio, no puede tener identificadores con esa forma: si los tiene, el servidor no arranca. El `id` se busca por el contenido del JSON, nunca para armar una ruta.
 
 ## 3. Agentes del producto
 

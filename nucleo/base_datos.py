@@ -78,8 +78,13 @@ def _agregar_columnas_faltantes(conexion):
     existentes = {fila["name"] for fila in conexion.execute("PRAGMA table_info(ejecuciones)")}
     for columna, tipo in COLUMNAS_AGREGADAS.items():
         if columna not in existentes:
-            # Nombres fijos de este módulo, nunca datos externos.
-            conexion.execute(f"ALTER TABLE ejecuciones ADD COLUMN {columna} {tipo}")
+            try:
+                # Nombres fijos de este módulo, nunca datos externos.
+                conexion.execute(f"ALTER TABLE ejecuciones ADD COLUMN {columna} {tipo}")
+            except sqlite3.OperationalError as error:
+                # Otra conexión pudo agregarla entre la lectura y este cambio.
+                if "duplicate column name" not in str(error):
+                    raise
     conexion.commit()
 
 

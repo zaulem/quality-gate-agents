@@ -135,6 +135,17 @@ class TestExperimento(BaseInterfaz):
         self.assertEqual(app.session_state["etapas"][0][1], "fallida")
 
 
+    def test_ac70_al_cambiar_la_eleccion_desaparece_el_error_anterior(self):
+        with mock.patch.object(orquestador, "ejecutar", side_effect=RuntimeError("MCP caído")):
+            app = self.pagina("experimento")
+            app.button[0].click().run()
+        self.assertTrue(any("MCP caído" in e.value for e in app.error))
+        app.radio(key="modo").set_value("sin_controles").run()
+        self.sin_errores(app)
+        self.assertFalse(any("MCP caído" in e.value for e in app.error))
+        self.assertNotIn("etapas", app.session_state)
+
+
 class TestHistorial(BaseInterfaz):
     def test_ac44_lista_y_muestra_el_detalle_elegido(self):
         ejecucion()
@@ -184,6 +195,18 @@ class TestHistorial(BaseInterfaz):
 
 
 class TestComparacion(BaseInterfaz):
+    def test_ac69_solo_cuenta_el_modelo_configurado(self):
+        ejecucion(veredicto="rechazado", ocultas_fallidas=0)
+        ejecucion(modelo="opus", veredicto="rechazado", ocultas_fallidas=0)
+        ejecucion(modelo="opus", modo="sin_controles", ocultas_fallidas=1)
+        app = self.pagina("comparacion")
+        self.sin_errores(app)
+        valores = {}
+        for metrica in app.metric:
+            valores.setdefault(metrica.label, []).append(metrica.value)
+        self.assertEqual(valores["Ejecuciones"], ["1", "0"])  # con: la de sonnet; sin: la de opus no cuenta
+        self.assertTrue(any("2 ejecuciones de otros modelos" in c.value for c in app.caption))
+
     def test_ac46_muestra_los_dos_modos(self):
         ejecucion(veredicto="rechazado", ocultas_fallidas=0)
         ejecucion(modo="sin_controles", ocultas_fallidas=1)
