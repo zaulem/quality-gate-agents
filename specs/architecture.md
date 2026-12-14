@@ -6,14 +6,14 @@ Qué piezas forman la herramienta, cómo se comunican, con qué herramientas se 
 
 ## 1. Diagrama
 
-![Arquitectura v1](img/arquitectura-v1.jpg)
+![Arquitectura v2](img/arquitectura-v2.jpg)
 
 | Versión | Fecha | Cambio |
 |---|---|---|
-| v1 | 2026-11-30 | Diseño inicial, con el orquestador como centro |
-| v2 | pendiente | Se agregan el asistente de especificaciones y las solicitudes libres (D7); se publica con el diagrama final |
+| [v1](img/arquitectura-v1.jpg) | 2026-11-30 | Diseño inicial, con el orquestador como centro |
+| [v2](img/arquitectura-v2.jpg) | 2026-12-13 | Se agregan el asistente de especificaciones y las solicitudes libres (D7), con las especificaciones en JSON que lee el servidor MCP. También se agregan las pruebas ocultas (solo del catálogo), el skill del implementador, las decisiones humanas en la base de datos y los pasos que omite el modo sin controles |
 
-Las decisiones D1 a D6 no agregan ni quitan componentes del diagrama; la D7 sí (asistente y solicitudes libres), y por eso hace falta la v2. Si un cambio de herramienta altera los componentes, se publica la v2 y se anota aquí.
+Las decisiones D1 a D6 no agregan ni quitan componentes del diagrama; la D7 sí (asistente y solicitudes libres), y por eso se publicó la v2. La v1 se conserva como historial.
 
 ## 2. Componentes
 
