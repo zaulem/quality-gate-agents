@@ -220,3 +220,11 @@ Formato de cada entrada:
 - **Revisión humana:** Samuel pidió explicar cómo se cambia la IA, porque no estaba documentado para quien clone el repositorio; de ahí salió la sección del modelo y el filtro de la Comparación por modelo (PR #37). En créditos figura solo el autor.
 - **Corrección del agente:** en la revisión del PR #36 el agente dijo que el repositorio no tenía CI; sí la tiene (GitHub Actions, en verde en los PR #36 y #37). No había esperado a que terminara la ejecución antes de afirmarlo.
 - **Evidencia:** PR de este cambio; `python -m unittest discover -s tests` → 172 pruebas, OK.
+
+### 2026-12-13 — Historial de cambios (Issue #40)
+- **Agente/herramienta:** Claude Code (VS Code)
+- **Objetivo:** agregar el historial de cambios que piden los entregables; `docs/01` lo remitía al historial de commits y PRs, que no es un archivo entregable.
+- **Prompt (resumen):** "Necesito un CHANGELOG; todos los cambios están en el AI-LOG y creo que se podría utilizar."
+- **Resultado del agente:** explicó que el AI-LOG sirve como fuente, pero no como reemplazo: uno cuenta cómo se usó la IA y el otro qué cambió en el proyecto. Armó `CHANGELOG.md` con los 20 PR fusionados (#2 a #39), por etapas y con las fechas del AI-LOG, sin inventar versiones, porque el repositorio no tiene etiquetas. Lo enlazó desde `docs/01`, el README y `architecture.md` §6, y lo agregó a la prueba de documentos obligatorios.
+- **Revisión humana:** Samuel aprobó el formato por etapas antes de que se escribiera.
+- **Evidencia:** PR de este issue; `python -m unittest discover -s tests` → 172 pruebas, OK.

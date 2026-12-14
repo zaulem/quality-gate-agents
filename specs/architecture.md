@@ -161,6 +161,7 @@ Cada decisión se registra con fecha, motivo y efecto. La evidencia de las prueb
 /
 ├── CLAUDE.md                 # instrucciones para el agente de desarrollo
 ├── README.md
+├── CHANGELOG.md              # historial de cambios por etapa
 ├── AI-LOG.md                 # AI Development Log
 ├── docs/                     # contexto, flujo de trabajo, verificación y plan
 ├── specs/                    # outcome, architecture, business-rules,
