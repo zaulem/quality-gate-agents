@@ -139,6 +139,7 @@ Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el serv
 | AC61 | Tras un rechazo o un error aparecen "Generar de nuevo" (misma solicitud) y "Ajustar la especificación" (vuelve al formulario con los datos) | RN-11 |
 | AC62 | El historial explica en su descripción qué son los identificadores con «libre» y marca esas ejecuciones como fuera de la comparación | RN-08, RN-11 |
 | AC66 | Generar muestra con qué identificador se guardó la petición y, con un resultado en pantalla, ofrece "Nueva petición" también arriba | RN-11 |
+| AC67 | Al aprobar, el formulario deja de verse durante la ejecución; un segundo "Aprobar y generar" o "Generar de nuevo" con una ejecución en curso no guarda otra solicitud ni la inicia de nuevo | RN-11 |
 | AC65 | El historial muestra el nombre de la función y la especificación de cada ejecución; las ejecuciones sin copia se muestran igual | RN-11, `data-model.md` |
 
 ## Verificación manual
