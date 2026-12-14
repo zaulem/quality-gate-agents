@@ -1,4 +1,4 @@
-"""Pruebas de la base de datos (acceptance-criteria.md AC32 y RN-07)."""
+"""Pruebas de la base de datos (acceptance-criteria.md AC32, AC63 y RN-07)."""
 import sqlite3
 import tempfile
 import unittest
@@ -114,6 +114,45 @@ class TestBaseDatos(unittest.TestCase):
     def test_decision_para_ejecucion_inexistente(self):
         with self.assertRaises(ValueError):
             registrar_decision(999, "aprobado", "Samuel", FECHA, ruta=self.ruta)
+
+
+class TestCopiaDeLaEspecificacion(unittest.TestCase):
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.ruta = Path(temporal.name) / "prueba.db"
+
+    def test_ac63_guarda_y_lee_la_copia(self):
+        copia = {"id": "libre-001", "nombre": "Costo de envío", "criterios": [{"id": "AC01", "descripcion": "ñ"}]}
+        leida = obtener_ejecucion(guardar_ejecucion(ejecucion(especificacion=copia), ruta=self.ruta), ruta=self.ruta)
+        self.assertEqual(leida["especificacion"], copia)
+        sin_copia = obtener_ejecucion(guardar_ejecucion(ejecucion(), ruta=self.ruta), ruta=self.ruta)
+        self.assertIsNone(sin_copia["especificacion"])
+
+    def test_ac63_una_base_anterior_recibe_la_columna_sin_perder_datos(self):
+        # Una base como las de antes: sin la columna especificacion.
+        with closing(sqlite3.connect(self.ruta)) as conexion, conexion:
+            conexion.execute("CREATE TABLE ejecuciones (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                             "especificacion_id TEXT NOT NULL, modo TEXT NOT NULL, modelo TEXT NOT NULL, "
+                             "estado TEXT NOT NULL, motivo_error TEXT, fecha TEXT NOT NULL, "
+                             "duracion_segundos REAL NOT NULL, llamadas_modelo INTEGER NOT NULL, plan TEXT, "
+                             "codigo TEXT, pruebas TEXT, pruebas_total INTEGER, pruebas_fallidas INTEGER, "
+                             "salida_pruebas TEXT, cobertura REAL, mutantes_total INTEGER, "
+                             "mutantes_detectados INTEGER, mutacion REAL, mutantes_sobrevivientes TEXT, "
+                             "respuesta_revisor TEXT, veredicto TEXT, reglas_evaluadas TEXT, "
+                             "ocultas_total INTEGER, ocultas_fallidas INTEGER)")
+            conexion.execute("INSERT INTO ejecuciones (especificacion_id, modo, modelo, estado, fecha, "
+                             "duracion_segundos, llamadas_modelo, veredicto, ocultas_total, ocultas_fallidas) "
+                             "VALUES ('tarifa-envio', 'con_controles', 'sonnet', 'completada', ?, 54.3, 3, "
+                             "'aceptado', 17, 0)", (FECHA,))
+        anteriores = listar_ejecuciones(ruta=self.ruta)
+        self.assertEqual(len(anteriores), 1)
+        self.assertIsNone(anteriores[0]["especificacion"])
+        self.assertEqual((anteriores[0]["duracion_segundos"], anteriores[0]["ocultas_total"]), (54.3, 17))
+        # La base sigue sirviendo para guardar ejecuciones nuevas, con copia.
+        nueva = guardar_ejecucion(ejecucion(especificacion={"id": "tarifa-envio"}), ruta=self.ruta)
+        self.assertEqual(obtener_ejecucion(nueva, ruta=self.ruta)["especificacion"], {"id": "tarifa-envio"})
+        self.assertEqual(len(listar_ejecuciones(ruta=self.ruta)), 2)
 
 
 if __name__ == "__main__":

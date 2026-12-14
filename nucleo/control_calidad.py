@@ -147,7 +147,8 @@ def _evaluar_reglas(especificacion, pruebas, mediciones, revision):
     elif mutacion is None and rechazo_previo_a_mutacion:
         reglas.append(_regla(11, NO_APLICA, "La mutación no se midió: ya hay rechazo"))
     elif mutacion is None:
-        reglas.append(_regla(11, NO_CUMPLE, "Mutación no medible: no hay operadores que mutar"))
+        reglas.append(_regla(11, NO_CUMPLE, "Las pruebas pasan, pero no se pudo comprobar que detecten errores: "
+                                "el código no tiene operadores (<, ==, +, and…) que alterar"))
     else:
         reglas.append(_regla(11, CUMPLE, "Mutación medida"))
 

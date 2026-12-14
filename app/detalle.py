@@ -1,16 +1,28 @@
 """Detalle de una ejecución y formulario de revisión humana (RN-07).
 
-Se usa en la página Ejecutar (al terminar) y en el Historial.
+Se usa en Generar y Experimento (al terminar) y en el Historial.
 """
 import streamlit as st
 
 from app.estilos import insignia
 from nucleo import orquestador
+from nucleo.solicitudes import es_libre
 
 MODOS = {"con_controles": "con controles", "sin_controles": "sin controles"}
 RESULTADOS = {"cumple": "✔ cumple", "no_cumple": "✖ no cumple", "no_aplica": "— no aplica"}
 AYUDA_CONSULTAS = ("Cuántas veces se le pidió una respuesta a la IA: planificador, implementador y, con "
                    "controles, revisor. Es la medida de costo de la ejecución.")
+
+
+def nombre(ejecucion):
+    """Nombre legible de la función, de la copia de la especificación; si no hay copia, el id."""
+    copia = ejecucion.get("especificacion")
+    return copia["nombre"] if copia else ejecucion["especificacion_id"]
+
+
+def etiqueta(ejecucion):
+    """Título más el nombre de la función, para elegir una ejecución en una lista."""
+    return f"{titulo(ejecucion)} · {nombre(ejecucion)}"
 
 
 def titulo(ejecucion):
@@ -66,9 +78,22 @@ def _revisor(respuesta):
             st.markdown(f"- {problema}")
 
 
+def _especificacion(copia):
+    if copia is None:
+        st.info("Esta ejecución es anterior a la copia de la especificación: no se guardó qué se pidió.")
+        return
+    st.markdown(f"**{copia['nombre']}**")
+    st.code(copia["firma"], language="python")
+    st.markdown(copia["descripcion"])
+    for criterio in copia["criterios"]:
+        st.markdown(f"- **{criterio['id']}** — {criterio['descripcion']}")
+
+
 def _pestanas(ejecucion):
-    nombres = ["Código", "Pruebas", "Salida de pruebas", "Plan", "Revisor", "Reglas"]
-    codigo, pruebas, salida, plan, revisor, reglas = st.tabs(nombres)
+    nombres = ["Especificación", "Código", "Pruebas", "Salida de pruebas", "Plan", "Revisor", "Reglas"]
+    especificacion, codigo, pruebas, salida, plan, revisor, reglas = st.tabs(nombres)
+    with especificacion:
+        _especificacion(ejecucion.get("especificacion"))
     with codigo:
         st.code(ejecucion["codigo"] or "Sin código.", language="python")
     with pruebas:
@@ -97,14 +122,18 @@ def _revision_humana(ejecucion):
         comentario = f": «{decision['comentario']}»" if decision["comentario"] else ""
         st.success(f"{decision['quien']} lo {texto} el {decision['fecha'].replace('T', ' ')}{comentario}")
         return
-    st.warning("Esta ejecución espera tu decisión. Revisa el código, las pruebas y los motivos antes de decidir.")
+    st.warning("Ejecución pendiente de revisión humana. Antes de decidir, conviene revisar el código, las pruebas y los motivos.")
+    sin_mutacion = any(r["regla"] == "RN-05.11" and r["resultado"] == "no_cumple"
+                       for r in ejecucion["reglas_evaluadas"] or [])
+    if sin_mutacion:
+        st.info("Revisar en la pestaña Pruebas que cada regla tenga una prueba que compruebe un resultado concreto.")
     with st.form(f"decision_{ejecucion['id']}"):
-        quien = st.text_input("Quién decide")
+        quien = st.text_input("Quién decide :small[(ingrese su nombre o correo)]")
         eleccion = st.radio("Decisión", ["Aprobar", "Rechazar"], horizontal=True)
         comentario = st.text_area("Comentario (opcional)")
         if st.form_submit_button("Guardar decisión", type="primary"):
             if not quien.strip():
-                st.error("Escribe quién toma la decisión.")
+                st.error("Falta indicar quién toma la decisión.")
                 return
             orquestador.registrar_decision(
                 ejecucion["id"], "aprobado" if eleccion == "Aprobar" else "rechazado",
@@ -135,6 +164,8 @@ def mostrar(ejecucion, con_ocultas=False):
     """
     with st.container(border=True):
         st.subheader(titulo(ejecucion))
+        if ejecucion.get("especificacion"):
+            st.markdown(f"**{nombre(ejecucion)}**")
         insignia(ejecucion)
         _motivos(ejecucion)
         _metricas(ejecucion)
@@ -144,7 +175,10 @@ def mostrar(ejecucion, con_ocultas=False):
                 st.markdown(f"- `{sobreviviente}`")
         if ejecucion["estado"] == "completada":
             _pestanas(ejecucion)
-        if con_ocultas and ejecucion["ocultas_total"] is not None:
+        if con_ocultas and es_libre(ejecucion["especificacion_id"]):
+            st.caption("Petición libre: no tiene pruebas ocultas, así que queda **fuera de la comparación**. "
+                       "La evidencia de calidad es la de los controles.")
+        elif con_ocultas and ejecucion["ocultas_total"] is not None:
             _ocultas(ejecucion)
         if ejecucion["veredicto"] == "revision_humana":
             st.divider()

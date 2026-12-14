@@ -1,12 +1,12 @@
-"""Pruebas de las métricas de la comparación (acceptance-criteria.md AC33)."""
+"""Pruebas de las métricas de la comparación (acceptance-criteria.md AC33, AC40 y AC57)."""
 import unittest
 
 from nucleo.metricas import comparar, es_defecto_escapado, es_rechazo_de_codigo_correcto, resumen_por_modo
 
 
 def ejecucion(modo="con_controles", estado="completada", veredicto="aceptado", ocultas_fallidas=0,
-              duracion=40.0, llamadas=3):
-    return {"modo": modo, "estado": estado, "veredicto": veredicto, "ocultas_fallidas": ocultas_fallidas,
+              duracion=40.0, llamadas=3, especificacion_id="tarifa-envio"):
+    return {"especificacion_id": especificacion_id, "modo": modo, "estado": estado, "veredicto": veredicto, "ocultas_fallidas": ocultas_fallidas,
             "duracion_segundos": duracion, "llamadas_modelo": llamadas}
 
 
@@ -60,6 +60,16 @@ class TestMetricas(unittest.TestCase):
     def test_ac33_compara_los_dos_modos(self):
         resumenes = comparar([ejecucion(), ejecucion(modo="sin_controles")])
         self.assertEqual([r["modo"] for r in resumenes], ["con_controles", "sin_controles"])
+
+    def test_ac57_las_peticiones_libres_no_entran_en_la_comparacion(self):
+        ejecuciones = [
+            ejecucion(),
+            ejecucion(especificacion_id="libre-001", veredicto="rechazado", ocultas_fallidas=None, llamadas=9),
+            ejecucion(especificacion_id="libre-002", estado="error", veredicto=None),
+        ]
+        resumen = resumen_por_modo(ejecuciones, "con_controles")
+        self.assertEqual((resumen["ejecuciones"], resumen["ejecuciones_fallidas"]), (1, 0))
+        self.assertEqual(resumen["llamadas_promedio"], 3.0)
 
     def test_ac33_sin_ejecuciones(self):
         resumen = resumen_por_modo([], "con_controles")

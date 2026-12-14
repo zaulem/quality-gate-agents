@@ -28,6 +28,7 @@ Están en `specs/outcome.md`, que es la fuente de verdad. Aquí solo se amplía 
 **Incluye:**
 - Funciones o módulos pequeños en Python.
 - Especificaciones definidas previamente, servidas por MCP.
+- Peticiones libres: la persona describe la función que necesita, un asistente propone la especificación, la persona la aprueba y el flujo completo la genera. Se sirve por MCP como una especificación más, pero sin pruebas ocultas, así que queda fuera de la comparación.
 - Tres agentes con roles separados, un orquestador y un control de calidad determinista.
 - Revisión humana desde la interfaz web.
 - Comparación de resultados con y sin controles.

@@ -13,10 +13,19 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 CARPETA_CATALOGO = Path(__file__).resolve().parents[1] / "catalogo"
+# Peticiones libres aprobadas (RN-11): las escribe la aplicación, el servidor solo las lee.
+CARPETA_SOLICITUDES = Path(__file__).resolve().parents[1] / "solicitudes"
 # La librería registra como INFO cada id rechazado; solo interesan los avisos.
 logging.getLogger("mcp").setLevel(logging.WARNING)
 
 CAMPOS_OBLIGATORIOS = ("id", "nombre", "modulo", "firma", "descripcion", "criterios", "ejemplos")
+CAMPOS_OBLIGATORIOS_LIBRE = ("id", "nombre", "modulo", "firma", "descripcion", "criterios")  # ejemplos puede ir vacío
+
+
+def es_id_libre(identificador):
+    """Misma regla que nucleo.solicitudes.es_libre (el servidor corre aparte y no importa nucleo)."""
+    texto = str(identificador)
+    return texto.startswith("libre-") or texto.endswith("-libre")
 
 
 class CatalogoInvalido(Exception):
@@ -39,28 +48,54 @@ def cargar_catalogo(carpeta=CARPETA_CATALOGO):
         if not all(isinstance(c, dict) and c.get("id") and c.get("descripcion") for c in especificacion["criterios"]):
             raise CatalogoInvalido(f"{archivo.name}: cada criterio necesita id y descripcion")
         identificador = especificacion["id"]
+        if es_id_libre(identificador):
+            raise CatalogoInvalido(f"{archivo.name}: el id {identificador!r} tiene forma de petición libre")
         if identificador in catalogo:
             raise CatalogoInvalido(f"{archivo.name}: el id {identificador!r} está repetido")
         catalogo[identificador] = especificacion
     return catalogo
 
 
-def crear_servidor(carpeta=CARPETA_CATALOGO):
-    """Crea el servidor con el catálogo ya validado (si es inválido, falla aquí, al iniciar)."""
+def cargar_solicitudes(carpeta=CARPETA_SOLICITUDES):
+    """Lee las peticiones libres. Un archivo inválido se ignora; sin carpeta, no hay ninguna."""
+    solicitudes = {}
+    for archivo in sorted(Path(carpeta).glob("*.json")):
+        try:
+            especificacion = json.loads(archivo.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            logging.getLogger(__name__).warning("Solicitud ilegible: %s", archivo.name)
+            continue
+        if (isinstance(especificacion, dict)
+                and all(especificacion.get(c) for c in CAMPOS_OBLIGATORIOS_LIBRE)
+                and es_id_libre(especificacion["id"])):
+            solicitudes.setdefault(especificacion["id"], especificacion)
+        else:
+            logging.getLogger(__name__).warning("Solicitud inválida: %s", archivo.name)
+    return solicitudes
+
+
+def crear_servidor(carpeta=CARPETA_CATALOGO, carpeta_solicitudes=CARPETA_SOLICITUDES):
+    """Crea el servidor con el catálogo ya validado (si es inválido, falla aquí, al iniciar).
+
+    Las peticiones libres se leen en cada consulta, porque se aprueban mientras el servidor corre.
+    """
     catalogo = cargar_catalogo(carpeta)
     servidor = MCPServer("catalogo-especificaciones")
 
     @servidor.tool()
     def listar_especificaciones() -> list[dict]:
-        """Lista las especificaciones disponibles: id y nombre."""
+        """Lista las especificaciones del catálogo: id y nombre. Las peticiones libres no se listan."""
         return [{"id": e["id"], "nombre": e["nombre"]} for e in catalogo.values()]
 
     @servidor.tool()
     def obtener_especificacion(id: str) -> dict:
-        """Devuelve la especificación completa con ese id."""
-        if id not in catalogo:
-            raise ToolError(f"No existe la especificación {id!r}")
-        return catalogo[id]
+        """Devuelve la especificación completa con ese id, del catálogo o de una petición libre."""
+        if id in catalogo:
+            return catalogo[id]
+        solicitudes = cargar_solicitudes(carpeta_solicitudes)
+        if id in solicitudes:
+            return solicitudes[id]
+        raise ToolError(f"No existe la especificación {id!r}")
 
     return servidor
 

@@ -1,7 +1,7 @@
 # Problema y resultado esperado
 
 ## ¿Qué se busca crear?
-Una herramienta web en la que el desarrollador elige la especificación de una función o módulo pequeño en Python, y un equipo de agentes de IA la convierte en código con sus pruebas. Antes de entregar el resultado, la herramienta lo inspecciona con reglas fijas, sin IA, y decide si se acepta, si se rechaza o si necesita la revisión del desarrollador.
+Una herramienta web en la que el desarrollador elige una especificación del catálogo, o describe la función o módulo pequeño en Python que necesita, y un equipo de agentes de IA la convierte en código con sus pruebas. Antes de entregar el resultado, la herramienta lo inspecciona con reglas fijas, sin IA, y decide si se acepta, si se rechaza o si necesita la revisión del desarrollador.
 
 Funciona como una línea de producción con control de calidad: la IA fabrica rápido, los controles inspeccionan, y la persona solo interviene cuando la inspección encuentra algo dudoso.
 
@@ -30,5 +30,5 @@ Que el desarrollador pase de una especificación a un módulo funcionando en men
 - Porcentaje de casos que necesitaron revisión humana.
 
 ## Alcance
-- **Incluye:** funciones o módulos pequeños en Python, a partir de especificaciones definidas previamente.
+- **Incluye:** funciones o módulos pequeños en Python, a partir de especificaciones definidas previamente (el catálogo, con el que se mide la comparación) o de una petición libre que la persona aprueba como especificación antes de generar.
 - **No incluye:** aplicaciones completas, otros lenguajes ni integración automática a repositorios en producción.

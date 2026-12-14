@@ -15,6 +15,7 @@ ESQUEMA = """
 CREATE TABLE IF NOT EXISTS ejecuciones (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     especificacion_id   TEXT    NOT NULL,
+    especificacion      TEXT,
     modo                TEXT    NOT NULL CHECK (modo IN ('con_controles', 'sin_controles')),
     modelo              TEXT    NOT NULL,
     estado              TEXT    NOT NULL CHECK (estado IN ('completada', 'error')),
@@ -51,13 +52,15 @@ CREATE TABLE IF NOT EXISTS decisiones_humanas (
 """
 
 COLUMNAS_EJECUCION = (
-    "especificacion_id", "modo", "modelo", "estado", "motivo_error", "fecha",
+    "especificacion_id", "especificacion", "modo", "modelo", "estado", "motivo_error", "fecha",
     "duracion_segundos", "llamadas_modelo", "plan", "codigo", "pruebas",
     "pruebas_total", "pruebas_fallidas", "salida_pruebas", "cobertura", "mutantes_total",
     "mutantes_detectados", "mutacion", "mutantes_sobrevivientes", "respuesta_revisor", "veredicto",
     "reglas_evaluadas", "ocultas_total", "ocultas_fallidas",
 )
-COLUMNAS_JSON = ("mutantes_sobrevivientes", "respuesta_revisor", "reglas_evaluadas")
+COLUMNAS_JSON = ("especificacion", "mutantes_sobrevivientes", "respuesta_revisor", "reglas_evaluadas")
+# Columnas agregadas después de la primera versión: una base anterior las recibe vacías.
+COLUMNAS_AGREGADAS = {"salida_pruebas": "TEXT", "mutantes_sobrevivientes": "TEXT", "especificacion": "TEXT"}
 
 
 def conectar(ruta=None):
@@ -66,7 +69,18 @@ def conectar(ruta=None):
     conexion.row_factory = sqlite3.Row
     conexion.execute("PRAGMA foreign_keys = ON")
     conexion.executescript(ESQUEMA)
+    _agregar_columnas_faltantes(conexion)
     return conexion
+
+
+def _agregar_columnas_faltantes(conexion):
+    """Pone al día una base anterior sin tocar sus datos (data-model.md)."""
+    existentes = {fila["name"] for fila in conexion.execute("PRAGMA table_info(ejecuciones)")}
+    for columna, tipo in COLUMNAS_AGREGADAS.items():
+        if columna not in existentes:
+            # Nombres fijos de este módulo, nunca datos externos.
+            conexion.execute(f"ALTER TABLE ejecuciones ADD COLUMN {columna} {tipo}")
+    conexion.commit()
 
 
 def _a_diccionario(fila):

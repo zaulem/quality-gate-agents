@@ -3,6 +3,7 @@ import streamlit as st
 
 from app import detalle
 from nucleo import base_datos
+from nucleo.solicitudes import es_libre
 
 RESULTADOS = {"aceptado": "✔ aceptado", "rechazado": "✖ rechazado", "revision_humana": "⚠ revisión humana",
               "error": "● error"}
@@ -17,9 +18,12 @@ def _resultado(ejecucion):
 
 
 st.header("Historial")
+st.markdown("Registro de todas las ejecuciones, de la más reciente a la más antigua. "
+            "Los identificadores con «libre» son funciones creadas desde la página Generar: "
+            "no tienen pruebas ocultas y no entran en la Comparación.")
 ejecuciones = base_datos.listar_ejecuciones()  # de la más reciente a la más antigua
 if not ejecuciones:
-    st.info("Aún no hay ejecuciones. Ve a la página Ejecutar para crear la primera.")
+    st.info("Aún no hay ejecuciones. Ve a la página Generar para crear la primera.")
     st.stop()
 
 # La Comparación puede mandar aquí una ejecución concreta: se quitan los filtros para que se vea.
@@ -53,11 +57,12 @@ st.dataframe(
         "ID": e["id"],
         "Fecha": e["fecha"].replace("T", " "),
         "Especificación": e["especificacion_id"],
+        "Función": detalle.nombre(e) if e.get("especificacion") else "—",
         "Modo": detalle.MODOS[e["modo"]],
         "Resultado": RESULTADOS[_resultado(e)],
         "Duración (s)": e["duracion_segundos"],
-        "Pruebas ocultas que fallan": "—" if e["ocultas_total"] is None
-        else f"{e['ocultas_fallidas']} de {e['ocultas_total']}",
+        "Pruebas ocultas que fallan": "fuera de la comparación" if es_libre(e["especificacion_id"])
+        else "—" if e["ocultas_total"] is None else f"{e['ocultas_fallidas']} de {e['ocultas_total']}",
     } for e in ejecuciones],
     hide_index=True,
     height=min(ALTURA_TABLA, 38 + 35 * len(ejecuciones)),
@@ -67,5 +72,5 @@ por_id = {e["id"]: e for e in ejecuciones}
 if ESTADO.get("ejecucion_elegida") not in por_id:
     ESTADO.pop("ejecucion_elegida", None)
 elegida = st.selectbox("Ver el detalle de", list(por_id), key="ejecucion_elegida",
-                       format_func=lambda i: detalle.titulo(por_id[i]))
+                       format_func=lambda i: detalle.etiqueta(por_id[i]))
 detalle.mostrar(base_datos.obtener_ejecucion(elegida), con_ocultas=True)

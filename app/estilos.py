@@ -91,7 +91,7 @@ SWITCH_TEMA = """
 </button>
 <script>
 (function () {
-  const RUTAS = ["/", "/historial", "/comparacion"];
+  const RUTAS = ["/", "/experimento", "/historial", "/comparacion"];
   const clave = (ruta) => "stActiveTheme-" + ruta + "-v2";
 
   function contextoDelTema() {

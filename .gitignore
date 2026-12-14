@@ -8,6 +8,9 @@ __pycache__/
 cov.json
 htmlcov/
 
+# Peticiones libres aprobadas en la web (datos locales, RN-11)
+solicitudes/
+
 # Base de datos local (las corridas para la demo se aprueban aparte)
 *.db
 
