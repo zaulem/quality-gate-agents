@@ -236,6 +236,7 @@ quality-gate-agents/
 ├── .github/           # CI y plantillas de issues y pull requests
 ├── .streamlit/        # tema claro y oscuro
 ├── AI-LOG.md          # registro del desarrollo con IA
+├── CHANGELOG.md       # historial de cambios por etapa
 └── CLAUDE.md          # instrucciones para el agente de desarrollo
 ```
 
@@ -249,7 +250,7 @@ El proyecto se construyó con Claude Code como agente de desarrollo, bajo las re
 - cada cambio va en su issue, su rama y su pull request;
 - la aprobación final siempre es humana.
 
-Cada tarea quedó registrada en [AI-LOG.md](AI-LOG.md) con lo que se pidió, lo que hizo el agente, los errores encontrados y lo que se corrigió en la revisión. La política del registro está en [specs/ai-log.md](specs/ai-log.md).
+Lo que cambió en cada etapa está en [CHANGELOG.md](CHANGELOG.md). Cada tarea quedó registrada en [AI-LOG.md](AI-LOG.md) con lo que se pidió, lo que hizo el agente, los errores encontrados y lo que se corrigió en la revisión. La política del registro está en [specs/ai-log.md](specs/ai-log.md).
 
 ## 12. Créditos
 

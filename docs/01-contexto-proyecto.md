@@ -44,7 +44,7 @@ Están en `specs/outcome.md`, que es la fuente de verdad. Aquí solo se amplía 
 | Entregable | Dónde vive |
 |---|---|
 | Repositorio Git con uso de ramas | GitHub |
-| Historial de cambios | Historial de commits y PRs |
+| Historial de cambios | `CHANGELOG.md` (y el detalle en commits y PRs) |
 | Issues | GitHub Issues |
 | Commits identificables (humano / agente) | Convención en `docs/03-flujo-de-trabajo.md` |
 | PRs (humano y/o agente) | GitHub Pull Requests |

@@ -9,6 +9,7 @@ DOCUMENTOS_OBLIGATORIOS = [
     "README.md",
     "CLAUDE.md",
     "AI-LOG.md",
+    "CHANGELOG.md",
     "specs/outcome.md",
     "specs/architecture.md",
     "specs/business-rules.md",
