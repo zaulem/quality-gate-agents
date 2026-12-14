@@ -23,6 +23,7 @@ Cambios del proyecto, de lo más reciente a lo más antiguo. Cada etapa enlaza a
 - **Comparación por modelo:** solo cuenta las ejecuciones del modelo configurado y avisa cuántas de otros modelos quedan fuera. ([#37])
 - **README completo:** instalación, ejecución, cambio de modelo, pruebas, resultados, seguridad y límites conocidos. ([#39])
 - **Este historial de cambios.** ([#41])
+- **Diagrama de arquitectura v2**, con el asistente de especificaciones, las solicitudes libres y las pruebas ocultas. La v1 se conserva como historial. ([#43])
 
 ### Cambiado
 - **La página Ejecutar pasa a llamarse Experimento**, y la barra de progreso queda en un módulo compartido con Generar. ([#36])
@@ -123,3 +124,4 @@ Cambios del proyecto, de lo más reciente a lo más antiguo. Cada etapa enlaza a
 [#37]: https://github.com/zaulem/quality-gate-agents/pull/37
 [#39]: https://github.com/zaulem/quality-gate-agents/pull/39
 [#41]: https://github.com/zaulem/quality-gate-agents/pull/41
+[#43]: https://github.com/zaulem/quality-gate-agents/pull/43

@@ -228,3 +228,11 @@ Formato de cada entrada:
 - **Resultado del agente:** explicó que el AI-LOG sirve como fuente, pero no como reemplazo: uno cuenta cómo se usó la IA y el otro qué cambió en el proyecto. Armó `CHANGELOG.md` con los 20 PR fusionados (#2 a #39), por etapas y con las fechas del AI-LOG, sin inventar versiones, porque el repositorio no tiene etiquetas. Lo enlazó desde `docs/01`, el README y `architecture.md` §6, y lo agregó a la prueba de documentos obligatorios.
 - **Revisión humana:** Samuel aprobó el formato por etapas antes de que se escribiera.
 - **Evidencia:** PR de este issue; `python -m unittest discover -s tests` → 172 pruebas, OK.
+
+### 2026-12-13 — Diagrama de arquitectura v2 (Issue #42)
+- **Agente/herramienta:** Claude Code (VS Code) para revisar; el diagrama lo hizo Samuel en draw.io.
+- **Objetivo:** publicar la v2 del diagrama, que pedía la decisión D7 (asistente y solicitudes libres).
+- **Prompt (resumen):** "Revisa el diagrama 2, sin hacer cambios"; luego "crea el issue y sube el diagrama v2 con su PR".
+- **Resultado del agente:** comparó el diagrama con el código. El orden de los pasos 4 a 9 coincide con el orquestador. Lo que omite el modo sin controles (pasos 6 a 8) también coincide. Los skills son solo del implementador y del revisor, y el asistente lo llama la página Generar. Señaló detalles de forma: la leyenda del gris, la etiqueta de GitHub y la flecha 7, que cruzaba otras. Samuel los corrigió en una segunda versión. La sugerencia de mostrar la decisión humana en la flecha 1 quedó a su criterio. Después, el agente actualizó `architecture.md` §1 para mostrar la v2, conservar la v1 como historial y describir qué cambió.
+- **Revisión humana:** Samuel diseñó el diagrama y decidió qué observaciones aplicar.
+- **Evidencia:** PR de este issue; `python -m unittest discover -s tests` → 172 pruebas, OK.
