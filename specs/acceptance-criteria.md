@@ -130,6 +130,7 @@ Con `streamlit.testing` (`AppTest`), sin navegador, con el orquestador y el serv
 | AC43 | La página Experimento llama al orquestador con la especificación y el modo elegidos y muestra el resultado | `architecture.md` §3 |
 | AC44 | El historial lista las ejecuciones guardadas y muestra el detalle de la elegida | RN-07 |
 | AC45 | El formulario de revisión humana solo aparece en ejecuciones `revision_humana` sin decisión, y guarda la decisión | RN-07 |
+| AC68 | Si la revisión humana se debe a la mutación no medible (RN-05.11), la página indica qué revisar; el campo "Quién decide" explica qué ingresar | RN-05, RN-07 |
 | AC46 | La comparación muestra los dos modos con sus métricas | RN-08 |
 | AC47 | El historial filtra por especificación, modo y resultado, y explica las pruebas ocultas en el detalle | RN-03, RN-07 |
 | AC48 | La comparación muestra la conclusión con los datos, la tabla por especificación, las corridas problemáticas y avisa si las corridas están desbalanceadas | RN-08 |
