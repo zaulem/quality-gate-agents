@@ -67,6 +67,9 @@ def cargar_solicitudes(carpeta=CARPETA_SOLICITUDES):
             continue
         if (isinstance(especificacion, dict)
                 and all(especificacion.get(c) for c in CAMPOS_OBLIGATORIOS_LIBRE)
+                and isinstance(especificacion["criterios"], list)
+                and all(isinstance(c, dict) and c.get("id") and c.get("descripcion")
+                        for c in especificacion["criterios"])
                 and es_id_libre(especificacion["id"])):
             solicitudes.setdefault(especificacion["id"], especificacion)
         else:

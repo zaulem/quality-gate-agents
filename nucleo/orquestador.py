@@ -21,6 +21,7 @@ from nucleo import base_datos
 from nucleo.control_calidad import evaluar, nombres_de_pruebas, rechazo_seguro
 from nucleo.ejecutor import ejecutar as ejecutar_pruebas
 from nucleo.mutador import medir_mutacion
+from nucleo.solicitudes import es_libre
 
 CON_CONTROLES = "con_controles"
 SIN_CONTROLES = "sin_controles"
@@ -115,7 +116,10 @@ def ejecutar(especificacion_id, modo, al_avanzar=None):
         datos["veredicto"] = "aceptado"  # sin controles se acepta tal cual (RN-08)
     datos.update(llamadas_modelo=llamadas, duracion_segundos=round(time.monotonic() - inicio, 1))
 
-    avisar("Pruebas ocultas: midiendo el resultado para la comparación…")
+    if es_libre(especificacion_id):
+        avisar("Pruebas ocultas: no aplican a una petición libre, que queda fuera de la comparación.")
+    else:
+        avisar("Pruebas ocultas: midiendo el resultado para la comparación…")
     datos["ocultas_total"], datos["ocultas_fallidas"] = _correr_ocultas(especificacion, generado["codigo"])
 
     avisar("Guardando la ejecución…")

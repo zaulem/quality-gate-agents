@@ -75,7 +75,11 @@ class TestGuardar(unittest.TestCase):
                  ("ñ(x)", "n-003-libre", "n_003.py"),
                  ("é_(x)", "e-004-libre", "e_004.py"),
                  ("ω(x)", "funcion-005-libre", "funcion_005.py"),
-                 ("a" * 60 + "(x)", "a" * 40 + "-006-libre", "a" * 40 + "_006.py")]
+                 ("a" * 60 + "(x)", "a" * 40 + "-006-libre", "a" * 40 + "_006.py"),
+                 # test_*.py es una prueba para el sandbox: el módulo no puede empezar así.
+                 ("test_clave(c: str) -> bool", "funcion-test-clave-007-libre", "funcion_test_clave_007.py"),
+                 ("testear(x)", "funcion-testear-008-libre", "funcion_testear_008.py"),
+                 ("contest(x)", "contest-009-libre", "contest_009.py")]
         for firma, identificador, modulo in casos:
             with self.subTest(firma=firma[:20]):
                 guardada = guardar(borrador(firma=firma), self.carpeta)

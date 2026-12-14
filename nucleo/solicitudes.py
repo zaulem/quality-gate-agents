@@ -40,7 +40,8 @@ def base_del_nombre(firma):
     base = re.sub(r"_+", "_", base).strip("_")[:LARGO_BASE].strip("_")
     if not base:
         return "funcion"
-    return f"funcion_{base}" if base[0].isdigit() else base
+    # El sandbox trata los archivos test_*.py como pruebas: el módulo no puede empezar así.
+    return f"funcion_{base}" if base[0].isdigit() or base.startswith("test") else base
 
 
 def _largo(texto, minimo, maximo, campo, errores):

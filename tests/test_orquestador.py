@@ -218,6 +218,15 @@ class TestPeticionLibre(BaseOrquestador):
         self.assertIsNone(ejecucion["ocultas_fallidas"])
         self.assertEqual(ejecucion["llamadas_modelo"], 3)
 
+    def test_ac71_el_avance_no_anuncia_medicion_para_la_comparacion(self):
+        self.obtener.return_value = dict(ESPECIFICACION, id="doble-001-libre")
+        avisos = []
+        orquestador.ejecutar("doble-001-libre", orquestador.CON_CONTROLES, al_avanzar=avisos.append)
+        ocultas = [a for a in avisos if a.startswith("Pruebas ocultas")]
+        self.assertEqual(len(ocultas), 1)
+        self.assertIn("no aplican", ocultas[0])
+        self.assertNotIn("para la comparación…", ocultas[0])
+
 
 class TestCopiaDeLaEspecificacion(BaseOrquestador):
     def test_ac64_guarda_la_especificacion_en_los_dos_modos_y_con_error(self):

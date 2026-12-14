@@ -70,7 +70,9 @@ class TestSolicitudesLibres(unittest.TestCase):
         (self.carpeta / "libre-002.json").write_text(json.dumps({"id": "libre-002"}), encoding="utf-8")
         (self.carpeta / "libre-003.json").write_text(
             json.dumps(dict(especificaciones_reales()[0], id="tarifa-falsa")), encoding="utf-8")
-        for identificador in ("libre-001", "libre-002", "tarifa-falsa"):
+        (self.carpeta / "x-004-libre.json").write_text(
+            json.dumps(dict(especificaciones_reales()[0], id="x-004-libre", criterios=["sin forma"])), encoding="utf-8")
+        for identificador in ("libre-001", "libre-002", "tarifa-falsa", "x-004-libre"):
             with self.subTest(id=identificador), self.assertRaises(ErrorMCP):
                 obtener_especificacion(identificador, servidor=self.servidor)
         # El catálogo sigue funcionando.

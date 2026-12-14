@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from nucleo.base_datos import (
+    _agregar_columnas_faltantes,
     conectar,
     guardar_ejecucion,
     listar_ejecuciones,
@@ -153,6 +154,25 @@ class TestCopiaDeLaEspecificacion(unittest.TestCase):
         nueva = guardar_ejecucion(ejecucion(especificacion={"id": "tarifa-envio"}), ruta=self.ruta)
         self.assertEqual(obtener_ejecucion(nueva, ruta=self.ruta)["especificacion"], {"id": "tarifa-envio"})
         self.assertEqual(len(listar_ejecuciones(ruta=self.ruta)), 2)
+
+    def test_ac63_otra_conexion_agrego_la_columna_al_mismo_tiempo(self):
+        guardar_ejecucion(ejecucion(), ruta=self.ruta)  # base ya al día
+        # Simula la carrera: la lectura dice que falta, pero otra conexión ya la agregó.
+        with closing(sqlite3.connect(self.ruta)) as conexion:
+            conexion.row_factory = sqlite3.Row
+            original = conexion.execute
+
+            class Conexion:
+                def execute(self, sql, *args):
+                    if sql.startswith("PRAGMA"):
+                        return [{"name": "id"}]
+                    return original(sql, *args)
+
+                def commit(self):
+                    conexion.commit()
+
+            _agregar_columnas_faltantes(Conexion())  # no lanza "duplicate column name"
+        self.assertEqual(len(listar_ejecuciones(ruta=self.ruta)), 1)
 
 
 if __name__ == "__main__":

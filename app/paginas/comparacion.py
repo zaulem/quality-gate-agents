@@ -71,7 +71,12 @@ with st.expander("Cómo leer esta comparación"):
     st.markdown(COMO_LEER)
 
 # Solo el catálogo: las peticiones libres no tienen pruebas ocultas (RN-08, RN-11).
-ejecuciones = [e for e in base_datos.listar_ejecuciones() if not es_libre(e["especificacion_id"])]
+del_catalogo = [e for e in base_datos.listar_ejecuciones() if not es_libre(e["especificacion_id"])]
+# Y solo el modelo configurado, para no mezclar modelos en los promedios (RN-08, AC69).
+ejecuciones = [e for e in del_catalogo if e["modelo"] == MODELO]
+otros_modelos = len(del_catalogo) - len(ejecuciones)
+if otros_modelos:
+    st.caption(f"{otros_modelos} ejecuciones de otros modelos no se incluyen; siguen en el Historial.")
 if not ejecuciones:
     st.info("Aún no hay ejecuciones del catálogo para comparar. Se crean en la página Experimento.")
     st.stop()
